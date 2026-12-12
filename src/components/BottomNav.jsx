@@ -1,4 +1,4 @@
-import { PieChart, ReceiptText, Sparkles, Wallet } from 'lucide-react';
+import { PieChart, ReceiptText, Sparkles, Wallet, PiggyBank } from 'lucide-react';
 
 export default function BottomNav({ activeTab, navigateToTab }) {
   return (
@@ -22,6 +22,13 @@ export default function BottomNav({ activeTab, navigateToTab }) {
           <ReceiptText size={20} />
         </div>
         <span>Expenses</span>
+      </button>
+
+      <button onClick={() => navigateToTab('savings')} className={`flex flex-col items-center gap-1 text-[10px] font-semibold transition-all duration-200 ${activeTab === 'savings' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
+        <div className={`p-1 rounded-xl transition ${activeTab === 'savings' ? 'bg-emerald-500/15' : ''}`}>
+          <PiggyBank size={20} />
+        </div>
+        <span>Savings</span>
       </button>
 
       <button onClick={() => navigateToTab('chat')} className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-all duration-200 ${activeTab === 'chat' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
