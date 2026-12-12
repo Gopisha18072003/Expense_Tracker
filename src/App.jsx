@@ -98,6 +98,14 @@ export default function App() {
   });
 
 
+  // Monthly manual spending ledger. Legacy un-dated totals are migrated into the current month once.
+  const [monthlyManualSpending, setMonthlyManualSpending] = useState(() => {
+    const saved = localStorage.getItem('app_monthly_manual_spending');
+    if (saved) { try { return JSON.parse(saved) || {}; } catch { return {}; } }
+    const now = new Date();
+    const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+    return { [monthKey]: Object.fromEntries(Object.entries(categories).map(([key, category]) => [key, Math.max(0, Number(category.manualSpent) || 0)])) };
+  });
   // AI & Chat State
   const [messages, setMessages] = useState([
     { sender: 'ai', text: "Hello! I'm your Copilot. Ask me to shift funds, audit high-spend areas, or analyze savings potential." }
@@ -124,6 +132,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('app_credit_card_payments', JSON.stringify(creditCardPayments)); }, [creditCardPayments]);
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
+  useEffect(() => { localStorage.setItem('app_monthly_manual_spending', JSON.stringify(monthlyManualSpending)); }, [monthlyManualSpending]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem('app_daily_expenses', JSON.stringify(dailyExpenses)); }, [dailyExpenses]);
   // Clear queue data saved by older versions; this app no longer reads or captures SMS.
@@ -227,14 +236,20 @@ export default function App() {
     setCategories(prev => {
       const category = prev[categoryKey];
       if (!category) return prev;
-      return {
-        ...prev,
-        [categoryKey]: {
-          ...category,
-          manualSpent: totalSpent - trackedExpenses,
-          spent: totalSpent,
-        },
-      };
+      const nextManualSpent = totalSpent - trackedExpenses;
+      const manualDelta = nextManualSpent - (Number(category.manualSpent) || 0);
+      const now = new Date();
+      const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+      if (manualDelta !== 0) {
+        setMonthlyManualSpending(current => ({
+          ...current,
+          [monthKey]: {
+            ...(current[monthKey] || {}),
+            [categoryKey]: Math.max(0, (Number(current[monthKey]?.[categoryKey]) || 0) + manualDelta),
+          },
+        }));
+      }
+      return { ...prev, [categoryKey]: { ...category, manualSpent: nextManualSpent, spent: totalSpent } };
     });
   };
 
@@ -872,7 +887,7 @@ const ccSpendsByBank = transactions
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView profile={profile} setProfile={setProfile} fileInputRef={fileInputRef} exportToExcelCsv={exportToExcelCsv} printMonthlyReport={printMonthlyReport} />
+            <ProfileView profile={profile} setProfile={setProfile} fileInputRef={fileInputRef} exportToExcelCsv={exportToExcelCsv} printMonthlyReport={printMonthlyReport} dailyExpenses={dailyExpenses} monthlyManualSpending={monthlyManualSpending} savingsDeposits={savingsDeposits} creditCardPayments={creditCardPayments} />
           )}
 
           {activeTab === 'chat' && (
