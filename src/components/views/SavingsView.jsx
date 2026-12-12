@@ -30,7 +30,7 @@ export default function SavingsView({ monthlySavingsTarget, setMonthlySavingsTar
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
+    <div data-screen="savings" className="space-y-5 pb-8 animate-in fade-in duration-200">
       <div>
         <h1 className="text-lg font-bold text-white">Savings Account</h1>
         <p className="text-xs text-slate-400 mt-1">Set aside money every month and keep a record of what you actually deposit.</p>
