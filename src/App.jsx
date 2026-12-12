@@ -426,6 +426,8 @@ const ccSpendsByBank = transactions
         'Record and delete daily expenses',
         'Set starting balance and fixed obligations',
         'Create, update and delete investment plans',
+        'Set monthly savings targets and record savings deposits',
+        'Record credit-card purchases and repayments',
         'Review dashboard, spending and transactions',
       ],
       rules: [
