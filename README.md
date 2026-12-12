@@ -76,10 +76,21 @@ Use HTTPS for a deployed backend. Do not put `GEMINI_API_KEY` in a `VITE_*` vari
 ## API endpoints
 
 - `GET /api/health`: backend readiness (does not reveal the key)
-- `POST /api/ai/chat`: structured budget assistant response (`SHIFT`, `LOG`, or `REPLY`)
+- `POST /api/ai/chat`: application-aware assistant response with a typed action proposal
 - `POST /api/ai/audit`: spending audit report
 
-The backend validates request sizes, restricts model IDs and category keys, validates AI actions, applies a per-IP rate limit, and keeps the Gemini key in server environment configuration.
+The assistant receives a bounded snapshot of the app's current profile name, starting balance, fixed obligations, derived budget totals, category allocations and spending, recent daily expenses, investment plans, recent transactions, and the app's calculation rules and supported capabilities. It can answer questions against that context and propose these structured actions:
+
+- `SET_BUDGET`: change a category's allocated budget
+- `SHIFT`: move allocated budget between two categories
+- `LOG`: add a daily expense
+- `SET_FIXED_OBLIGATION` / `SET_STARTING_BALANCE`: update baseline financial values
+- `ADD_INVESTMENT`, `UPDATE_INVESTMENT`, `DELETE_INVESTMENT`: manage investment plans
+- `DELETE_EXPENSE`: remove a daily expense
+
+Every proposed change is shown in the chat with **Confirm** and **Cancel** controls. The frontend validates the proposal against current app state again before applying it; stale or invalid proposals are cancelled. Transactions are read-only to the assistant. The AI never writes directly to local storage or executes arbitrary code.
+
+The backend validates request sizes, restricts model IDs and category keys, validates structured action payloads against the supplied app snapshot, applies a per-IP rate limit, and keeps the Gemini key in server environment configuration.
 
 ## Security notes
 
