@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Camera, FileSpreadsheet, FileText, CalendarDays, TrendingDown, PiggyBank, CreditCard, Wallet } from 'lucide-react';
+import { Camera, CalendarDays, TrendingDown, PiggyBank, CreditCard, Wallet } from 'lucide-react';
 
 const money = value => `₹${(Number(value) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function ProfileView({
-  profile, setProfile, fileInputRef, exportToExcelCsv, printMonthlyReport,
+  profile, setProfile, fileInputRef,
   dailyExpenses = [], monthlyManualSpending = {}, savingsDeposits = [], creditCardPayments = [],
 }) {
   const today = new Date();
@@ -125,10 +125,6 @@ export default function ProfileView({
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <button onClick={() => exportToExcelCsv(selectedMonth, summary)} className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-3 text-xs font-bold text-emerald-300"><FileSpreadsheet size={15}/> Export CSV</button>
-          <button onClick={() => printMonthlyReport(selectedMonth, summary)} className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 border border-slate-700 px-3 py-3 text-xs font-bold text-slate-200"><FileText size={15}/> Download Report</button>
-        </div>
       </section>
     </div>
   );
