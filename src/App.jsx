@@ -522,6 +522,19 @@ const ccSpendsByBank = transactions
             valid = validCategory(action.category) && Number.isFinite(amount) && amount >= 0;
             preview = valid ? `Set ${categories[action.category].name} budget to ₹${amount.toLocaleString('en-IN')}.` : '';
             break;
+          case 'SET_SALARY_BUDGET': {
+            const keys = Object.keys(categories);
+            const allocations = action.allocations;
+            const allocationKeys = allocations && typeof allocations === 'object' && !Array.isArray(allocations) ? Object.keys(allocations) : [];
+            const salary = Number(action.salary);
+            const available = Math.max(0, salary - fixedObligations - totalInvestments);
+            const allValid = keys.length > 0 && allocationKeys.length === keys.length
+              && keys.every(key => allocationKeys.includes(key) && Number.isFinite(Number(allocations[key])) && Number(allocations[key]) >= 0);
+            const total = allValid ? keys.reduce((sum, key) => sum + Number(allocations[key]), 0) : NaN;
+            valid = Number.isFinite(salary) && salary >= 0 && allValid && Math.abs(total - available) <= 1;
+            preview = valid ? `Set monthly income to ₹${salary.toLocaleString('en-IN')} and allocate ₹${total.toLocaleString('en-IN')} across all categories.` : '';
+            break;
+          }
           case 'SHIFT':
             valid = validCategory(action.from) && validCategory(action.to) && action.from !== action.to
               && Number.isFinite(amount) && amount > 0 && amount <= Number(categories[action.from]?.allocated || 0);
@@ -576,7 +589,7 @@ const ccSpendsByBank = transactions
         if (!valid) {
           setMessages(prev => [...prev, { sender: 'ai', text: 'I could not prepare that change because its details do not match the current app data. Nothing was changed. Please clarify the request.' }]);
         } else {
-          setPendingAction({ action, preview });
+          setPendingAction({ action, preview, allocations: action.type === 'SET_SALARY_BUDGET' ? action.allocations : null });
           setMessages(prev => [...prev, { sender: 'ai', text: responseMessage }]);
         }
       }
@@ -600,6 +613,17 @@ const ccSpendsByBank = transactions
     const expenseExists = id => dailyExpenses.some(item => item.id === id);
     let stillValid = true;
     if (action.type === 'SET_BUDGET') stillValid = categoryExists(action.category) && Number.isFinite(amount) && amount >= 0;
+    if (action.type === 'SET_SALARY_BUDGET') {
+      const keys = Object.keys(categories);
+      const allocations = action.allocations;
+      const allocationKeys = allocations && typeof allocations === 'object' && !Array.isArray(allocations) ? Object.keys(allocations) : [];
+      const salary = Number(action.salary);
+      const available = Math.max(0, salary - fixedObligations - totalInvestments);
+      const allValid = allocationKeys.length === keys.length
+        && keys.every(key => allocationKeys.includes(key) && Number.isFinite(Number(allocations[key])) && Number(allocations[key]) >= 0);
+      const total = allValid ? keys.reduce((sum, key) => sum + Number(allocations[key]), 0) : NaN;
+      stillValid = Number.isFinite(salary) && salary >= 0 && allValid && Math.abs(total - available) <= 1;
+    }
     if (action.type === 'SHIFT') stillValid = categoryExists(action.from) && categoryExists(action.to)
       && action.from !== action.to && Number.isFinite(amount) && amount > 0
       && amount <= Number(categories[action.from]?.allocated || 0);
@@ -623,6 +647,12 @@ const ccSpendsByBank = transactions
     const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
     switch (action.type) {
+      case 'SET_SALARY_BUDGET':
+        setStartingBalance(Number(action.salary));
+        setCategories(prev => Object.fromEntries(Object.entries(prev).map(([key, category]) => [
+          key, { ...category, allocated: Number(action.allocations[key]) },
+        ])));
+        break;
       case 'SET_BUDGET':
         setCategories(prev => prev[action.category]
           ? { ...prev, [action.category]: { ...prev[action.category], allocated: amount } }
