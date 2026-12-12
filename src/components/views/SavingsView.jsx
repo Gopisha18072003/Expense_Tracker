@@ -6,7 +6,7 @@ const getToday = () => {
   return new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-export default function SavingsView({ monthlySavingsTarget, setMonthlySavingsTarget, savingsDeposits, setSavingsDeposits, totalSavingsDeposited, currentMonthSavings, remainingBudget }) {
+export default function SavingsView({ monthlySavingsTarget, setMonthlySavingsTarget, savingsDeposits, setSavingsDeposits, totalSavingsDeposited, currentMonthSavings }) {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(getToday);
   const [note, setNote] = useState('');
