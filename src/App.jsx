@@ -140,9 +140,9 @@ export default function App() {
   const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const totalCcPayments = creditCardPayments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const currentMonthCcPayments = creditCardPayments.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const creditCardOutstanding = Math.max(0, totalCcPurchases - totalCcPayments);
   const ccOutstandingByCard = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((result, item) => { const card = item.cardName || 'Other card'; result[card] = (result[card] || 0) + (Number(item.amount) || 0); return result; }, {});
   creditCardPayments.forEach(item => { const card = item.cardName || 'Other card'; ccOutstandingByCard[card] = Math.max(0, (ccOutstandingByCard[card] || 0) - (Number(item.amount) || 0)); });
+  const creditCardOutstanding = Object.values(ccOutstandingByCard).reduce((sum, amount) => sum + Number(amount || 0), 0);
   const cashPaidLivingExpenses = Math.max(0, totalLivingSpent - totalCcPurchases);
   const remainingBudget = totalFlexibleBudget - totalLivingSpent;
   const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - currentMonthSavings - cashPaidLivingExpenses - currentMonthCcPayments;
@@ -822,6 +822,8 @@ const ccSpendsByBank = transactions
               ccSpendsByBank={ccSpendsByBank}
                creditCardOutstanding={creditCardOutstanding}
                ccOutstandingByCard={ccOutstandingByCard}
+               creditCardPayments={creditCardPayments}
+               navigateToTab={navigateToTab}
                monthlySavingsTarget={monthlySavingsTarget}
                totalSavingsDeposited={totalSavingsDeposited}
               filteredTransactions={filteredTransactions}
