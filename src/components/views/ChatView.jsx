@@ -27,6 +27,17 @@ export default function ChatView({
               <ShieldCheck size={15} /> Confirm app change
             </div>
             <p className="text-xs text-slate-200 leading-relaxed">{pendingAction.preview}</p>
+            {pendingAction.action?.type === 'SET_SALARY_BUDGET' && pendingAction.allocations && (
+              <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-2">
+                <div className="flex justify-between text-[10px] uppercase tracking-wider text-slate-500 font-bold"><span>Recommended monthly allocation</span><span>INR</span></div>
+                {Object.entries(pendingAction.allocations).map(([key, amount]) => (
+                  <div key={key} className="flex justify-between gap-3 text-xs text-slate-200">
+                    <span className="capitalize">{key === 'commute' ? 'Transit & Fuel' : key === 'utilities' ? 'Bills & Utilities' : key === 'discretionary' ? 'Discretionary / Misc' : key === 'groceries' ? 'Groceries & Essentials' : 'Dining & Delivery'}</span>
+                    <span className="font-semibold tabular-nums">₹{Number(amount).toLocaleString('en-IN')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <p className="text-[10px] text-slate-500">Nothing changes until you confirm.</p>
             <div className="flex gap-2">
               <button type="button" onClick={onConfirmAction} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold">
