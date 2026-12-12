@@ -100,6 +100,7 @@ export default function App() {
   ]);
   const [chatInput, setChatInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
   const [backendStatus, setBackendStatus] = useState('');
   const [isCheckingBackend, setIsCheckingBackend] = useState(false);
   const [aiAuditReport, setAiAuditReport] = useState(() => {
@@ -393,12 +394,45 @@ const ccSpendsByBank = transactions
   };
 
   const buildAiContext = () => ({
+    app: {
+      name: 'Expense Tracker',
+      purpose: 'Personal monthly budget, daily expense, transaction and investment tracker',
+      currentDate: new Date().toISOString().slice(0, 10),
+      currency: 'INR',
+      profile: { name: profile.name },
+      capabilities: [
+        'Set a category monthly allocated budget',
+        'Move allocated budget between categories',
+        'Record and delete daily expenses',
+        'Set starting balance and fixed obligations',
+        'Create, update and delete investment plans',
+        'Review dashboard, spending and transactions',
+      ],
+      rules: [
+        'Daily expense records update category spending automatically.',
+        'Investment target amounts contribute to total investments.',
+        'Flexible living budget equals starting balance minus fixed obligations and investment targets.',
+        'Category spent includes tracked expenses and any manually entered spending.',
+        'Transactions are imported/recorded app data and are read-only to this assistant.',
+      ],
+    },
+    profile: { name: profile.name },
     startingBalance,
     fixedObligations,
-    investments,
-    categories,
+    totalInvestments,
+    totalFlexibleBudget,
+    totalLivingSpent,
     remainingCashInPocket,
+    categories,
+    dailyExpenses,
+    investments,
     transactions,
+    counts: {
+      categories: Object.keys(categories).length,
+      dailyExpenses: dailyExpenses.length,
+      investments: investments.length,
+      transactions: transactions.length,
+    },
   });
 
   const getApiUrl = (path) => `${apiBaseUrl.trim().replace(/\/+$/, '')}${path}`;
@@ -450,17 +484,17 @@ const ccSpendsByBank = transactions
     }
   };
 
-  // Chat agent
+  // The AI can only propose typed actions. Nothing is changed until the user confirms.
   const handleSendChat = async () => {
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() || isThinking) return;
     const userText = chatInput.trim();
     setMessages(prev => [...prev, { sender: 'user', text: userText }]);
     setChatInput('');
     setIsThinking(true);
+    setPendingAction(null);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30_000);
-
     try {
       const res = await fetch(getApiUrl('/api/ai/chat'), {
         method: 'POST',
@@ -468,67 +502,170 @@ const ccSpendsByBank = transactions
         signal: controller.signal,
         body: JSON.stringify({ message: userText, model: aiModel, context: buildAiContext() }),
       });
-
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'AI chat request failed.');
-      const parsed = data;
-      const amount = Number(parsed.amount);
-      const validAmount = Number.isFinite(amount) && amount > 0;
-      let responseMessage = typeof parsed.message === 'string' && parsed.message.trim()
-        ? parsed.message.trim()
+      const responseMessage = typeof data.message === 'string' && data.message.trim()
+        ? data.message.trim()
         : 'I could not understand the AI response. Please try again.';
 
-      if (parsed.action === 'SHIFT') {
-        const source = categories[parsed.from];
-        const target = categories[parsed.to];
-        if (!source || !target || parsed.from === parsed.to || !validAmount) {
-          responseMessage = 'I could not apply that transfer because the categories or amount were invalid.';
-        } else if (amount > (Number(source.allocated) || 0)) {
-          responseMessage = 'I could not apply that transfer because the source category does not have enough allocated budget.';
-        } else {
-          setCategories(prev => {
-            const currentSource = prev[parsed.from];
-            const currentTarget = prev[parsed.to];
-            if (!currentSource || !currentTarget || amount > (Number(currentSource.allocated) || 0)) return prev;
-            return {
-              ...prev,
-              [parsed.from]: { ...currentSource, allocated: (Number(currentSource.allocated) || 0) - amount },
-              [parsed.to]: { ...currentTarget, allocated: (Number(currentTarget.allocated) || 0) + amount },
-            };
-          });
-        }
-      } else if (parsed.action === 'LOG') {
-        if (!categories[parsed.to] || !validAmount) {
-          responseMessage = 'I could not log that expense because the category or amount was invalid.';
-        } else {
-          const description = typeof parsed.description === 'string' && parsed.description.trim()
-            ? parsed.description.trim()
-            : userText;
-          const today = new Date();
-          const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-          handleAddDailyExpense({
-            id: `expense_ai_${Date.now()}`,
-            description,
-            amount,
-            category: parsed.to,
-            date: localDate,
-          });
-        }
-      } else if (parsed.action !== 'REPLY') {
-        responseMessage = 'I could not apply that request. Please try again with a valid category and amount.';
-      }
-
-      setMessages(prev => [...prev, { sender: 'ai', text: responseMessage }]);
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        setMessages(prev => [...prev, { sender: 'ai', text: 'The AI response took too long. Please try again.' }]);
+      if (!data.action || data.action.type === 'REPLY') {
+        setMessages(prev => [...prev, { sender: 'ai', text: responseMessage }]);
       } else {
-        setMessages(prev => [...prev, { sender: 'ai', text: `API Error: ${err.message.slice(0, 80)}` }]);
+        const action = data.action;
+        const amount = Number(action.amount);
+        const validAmount = Number.isFinite(amount) && amount >= 0;
+        const validCategory = key => Object.prototype.hasOwnProperty.call(categories, key);
+        let valid = true;
+        let preview = '';
+
+        switch (action.type) {
+          case 'SET_BUDGET':
+            valid = validCategory(action.category) && Number.isFinite(amount) && amount >= 0;
+            preview = valid ? `Set ${categories[action.category].name} budget to ₹${amount.toLocaleString('en-IN')}.` : '';
+            break;
+          case 'SHIFT':
+            valid = validCategory(action.from) && validCategory(action.to) && action.from !== action.to
+              && Number.isFinite(amount) && amount > 0 && amount <= Number(categories[action.from]?.allocated || 0);
+            preview = valid ? `Move ₹${amount.toLocaleString('en-IN')} from ${categories[action.from].name} to ${categories[action.to].name}.` : '';
+            break;
+          case 'LOG':
+            valid = validCategory(action.category) && Number.isFinite(amount) && amount > 0
+              && typeof action.description === 'string' && action.description.trim().length > 0;
+            preview = valid ? `Record “${action.description}” for ₹${amount.toLocaleString('en-IN')} under ${categories[action.category].name}.` : '';
+            break;
+          case 'SET_FIXED_OBLIGATION':
+            valid = Number.isFinite(amount) && amount >= 0;
+            preview = valid ? `Set fixed obligations to ₹${amount.toLocaleString('en-IN')}.` : '';
+            break;
+          case 'SET_STARTING_BALANCE':
+            valid = Number.isFinite(amount) && amount >= 0;
+            preview = valid ? `Set starting balance to ₹${amount.toLocaleString('en-IN')}.` : '';
+            break;
+          case 'ADD_INVESTMENT':
+            valid = typeof action.name === 'string' && action.name.trim().length > 0 && Number.isFinite(amount) && amount >= 0;
+            preview = valid ? `Add investment plan “${action.name}” with a monthly target of ₹${amount.toLocaleString('en-IN')}.` : '';
+            break;
+          case 'UPDATE_INVESTMENT': {
+            const current = investments.find(item => item.id === action.id);
+            valid = Boolean(current) && (action.name === undefined || typeof action.name === 'string')
+              && (action.description === undefined || typeof action.description === 'string')
+              && (action.amount === undefined || (Number.isFinite(amount) && amount >= 0));
+            preview = valid ? `Update investment “${current.name}” with the requested details.` : '';
+            break;
+          }
+          case 'DELETE_INVESTMENT': {
+            const current = investments.find(item => item.id === action.id);
+            valid = Boolean(current);
+            preview = valid ? `Delete investment plan “${current.name}”.` : '';
+            break;
+          }
+          case 'DELETE_EXPENSE': {
+            const current = dailyExpenses.find(item => item.id === action.id);
+            valid = Boolean(current);
+            preview = valid ? `Delete expense “${current.description}” for ₹${Number(current.amount).toLocaleString('en-IN')}.` : '';
+            break;
+          }
+          default:
+            valid = false;
+        }
+
+        if (!valid) {
+          setMessages(prev => [...prev, { sender: 'ai', text: 'I could not prepare that change because its details do not match the current app data. Nothing was changed. Please clarify the request.' }]);
+        } else {
+          setPendingAction({ action, preview });
+          setMessages(prev => [...prev, { sender: 'ai', text: responseMessage }]);
+        }
       }
+    } catch (err) {
+      const message = err.name === 'AbortError'
+        ? 'The AI response took too long. Please try again.'
+        : `API Error: ${String(err.message || 'Request failed').slice(0, 100)}`;
+      setMessages(prev => [...prev, { sender: 'ai', text: message }]);
     } finally {
       clearTimeout(timeoutId);
       setIsThinking(false);
     }
+  };
+
+  const confirmPendingAction = () => {
+    if (!pendingAction) return;
+    const action = pendingAction.action;
+    const amount = Number(action.amount);
+    const today = new Date();
+    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+    switch (action.type) {
+      case 'SET_BUDGET':
+        setCategories(prev => prev[action.category]
+          ? { ...prev, [action.category]: { ...prev[action.category], allocated: amount } }
+          : prev);
+        break;
+      case 'SHIFT':
+        setCategories(prev => {
+          const source = prev[action.from];
+          const target = prev[action.to];
+          if (!source || !target || action.from === action.to || amount <= 0 || amount > Number(source.allocated || 0)) return prev;
+          return {
+            ...prev,
+            [action.from]: { ...source, allocated: Number(source.allocated || 0) - amount },
+            [action.to]: { ...target, allocated: Number(target.allocated || 0) + amount },
+          };
+        });
+        break;
+      case 'LOG':
+        handleAddDailyExpense({
+          id: `expense_ai_${Date.now()}`,
+          description: action.description.trim().slice(0, 120),
+          amount,
+          category: action.category,
+          date: localDate,
+        });
+        break;
+      case 'SET_FIXED_OBLIGATION':
+        setFixedObligations(amount);
+        break;
+      case 'SET_STARTING_BALANCE':
+        setStartingBalance(amount);
+        break;
+      case 'ADD_INVESTMENT':
+        setInvestments(prev => [...prev, {
+          id: `inv_ai_${Date.now()}`,
+          name: action.name.trim().slice(0, 80),
+          desc: String(action.description || 'Added by AI assistant').slice(0, 120),
+          target: amount,
+          type: String(action.investmentType || 'SIP').slice(0, 30),
+        }]);
+        break;
+      case 'UPDATE_INVESTMENT':
+        setInvestments(prev => prev.map(item => item.id === action.id ? {
+          ...item,
+          ...(typeof action.name === 'string' ? { name: action.name.trim().slice(0, 80) } : {}),
+          ...(typeof action.description === 'string' ? { desc: action.description.slice(0, 120) } : {}),
+          ...(action.amount !== undefined ? { target: amount } : {}),
+        } : item));
+        break;
+      case 'DELETE_INVESTMENT':
+        setInvestments(prev => prev.filter(item => item.id !== action.id));
+        break;
+      case 'DELETE_EXPENSE': {
+        const expense = dailyExpenses.find(item => item.id === action.id);
+        if (expense) handleDeleteDailyExpense(expense);
+        break;
+      }
+      default:
+        setMessages(prev => [...prev, { sender: 'ai', text: 'This action is no longer supported. No changes were made.' }]);
+        setPendingAction(null);
+        return;
+    }
+
+    setPendingAction(null);
+    setMessages(prev => [...prev, { sender: 'ai', text: 'Confirmed. The change has been applied to your Expense Tracker.' }]);
+  };
+
+  const rejectPendingAction = () => {
+    if (!pendingAction) return;
+    setPendingAction(null);
+    setMessages(prev => [...prev, { sender: 'ai', text: 'Cancelled. Nothing was changed.' }]);
   };
 
   const saveSettings = () => {
@@ -623,7 +760,7 @@ const ccSpendsByBank = transactions
           )}
 
           {activeTab === 'chat' && (
-            <ChatView messages={messages} chatInput={chatInput} setChatInput={setChatInput} isThinking={isThinking} handleSendChat={handleSendChat} />
+            <ChatView messages={messages} chatInput={chatInput} setChatInput={setChatInput} isThinking={isThinking} handleSendChat={handleSendChat} pendingAction={pendingAction} onConfirmAction={confirmPendingAction} onCancelAction={rejectPendingAction} />
           )}
 
 
