@@ -236,7 +236,7 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
                 <button type="button" onClick={() => startEditing(expense)} aria-label={`Edit ${expense.description}`} className="p-1.5 text-slate-500 hover:text-emerald-300 transition"><Pencil size={15}/></button>
                 <button
                   type="button"
-                  onClick={() => { if (window.confirm(`Delete “${expense.description}” (${`₹${Number(expense.amount).toLocaleString('en-IN')}`})?`)) onDeleteExpense(expense); }}
+                  onClick={() => { if (window.confirm('Delete "' + expense.description + '" (₹' + Number(expense.amount).toLocaleString('en-IN') + ')?')) onDeleteExpense(expense); }}
                   aria-label={`Delete ${expense.description}`}
                   className="p-1.5 text-slate-500 hover:text-rose-400 transition"
                 >
