@@ -380,3 +380,84 @@ nav[aria-label="Main navigation"] button:active {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Focused fixes: account header, profile avatar and dashboard overview */
+header button { flex-shrink: 0; }
+header > div:first-child { min-width: 0; }
+header > div:first-child > button:last-child { min-width: 0; }
+header > div:first-child > button:last-child h2 { overflow-wrap: anywhere; }
+header > div:first-child > button:last-child p { color: #718078 !important; }
+header > div:first-child > button:first-child:has(img),
+header > div:first-child > button:first-child:has(> div) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+header > div:first-child > button:first-child > div {
+  background: #e8f5ee !important;
+  color: #137b57 !important;
+  border-color: #b9dfc9 !important;
+}
+header > div:first-child > button:first-child > div:last-child {
+  background: #16865f !important;
+  color: #fff !important;
+}
+header > div:first-child > button:last-child {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: left;
+}
+header > div:first-child > button:last-child p { letter-spacing: .14em !important; }
+header > div:first-child > button:last-child h2 { color: #1c2c24 !important; }
+
+/* Do not apply the dashboard hero treatment to its Overview heading. */
+[data-screen="dashboard"] > .dashboard-overview-header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  min-width: 0;
+}
+[data-screen="dashboard"] > .dashboard-overview-header > div { min-width: 0; }
+[data-screen="dashboard"] > .dashboard-overview-header h1 {
+  color: #1b3025 !important;
+  font-size: clamp(21px, 5.8vw, 25px) !important;
+  line-height: 1.18 !important;
+  overflow-wrap: anywhere;
+}
+[data-screen="dashboard"] > .dashboard-overview-header p { color: #748178 !important; }
+[data-screen="dashboard"] .dashboard-period-pill { white-space: nowrap; flex-shrink: 0; }
+
+/* Calm, readable balance overview with one consistent green palette. */
+[data-screen="dashboard"] > .dashboard-balance-card {
+  background: linear-gradient(145deg, #e6f4eb 0%, #f5faf6 100%) !important;
+  border: 1px solid #d4e8da !important;
+  box-shadow: 0 10px 28px rgba(27, 83, 54, .07) !important;
+}
+[data-screen="dashboard"] > .dashboard-balance-card [class*="text-white"],
+[data-screen="dashboard"] > .dashboard-balance-card [class*="text-slate-300"],
+[data-screen="dashboard"] > .dashboard-balance-card [class*="text-slate-400"] {
+  color: #52675a !important;
+}
+[data-screen="dashboard"] > .dashboard-balance-card [class*="text-emerald-400"] {
+  color: #137b57 !important;
+}
+[data-screen="dashboard"] > .dashboard-balance-card input {
+  color: #173c2a !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  min-height: 0;
+}
+[data-screen="dashboard"] > .dashboard-balance-card [class*="border-slate-800"] {
+  border-color: #cfe2d4 !important;
+}
+@media (max-width: 380px) {
+  [data-screen="dashboard"] > .dashboard-overview-header {
+    gap: 9px;
+  }
+  [data-screen="dashboard"] > .dashboard-overview-header h1 {
+    font-size: 21px !important;
+  }
+}
