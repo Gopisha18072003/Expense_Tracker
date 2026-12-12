@@ -1,16 +1,98 @@
-# React + Vite
+# Expense Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React + Vite personal expense tracker packaged for Android with Capacitor. AI chat and spending audits are routed through a small Node.js backend so the Gemini API key is never shipped in the frontend bundle.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 20 or newer
+- npm
+- Android Studio and an Android device for native testing
+- A Gemini API key from Google AI Studio
 
-## React Compiler
+## Local development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. Install dependencies
 
-## Expanding the ESLint configuration
+```bash
+npm install
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### 2. Configure the backend secret
+
+Copy `.env.example` to `.env` in the project root and set your Gemini API key:
+
+```env
+GEMINI_API_KEY=your_real_gemini_api_key
+PORT=3001
+CORS_ORIGIN=*
+```
+
+Never commit `.env`. The repository ignores it.
+
+### 3. Start the backend
+
+In terminal 1:
+
+```bash
+npm run server
+```
+
+The API listens on port 3001. Check it at `http://localhost:3001/api/health`.
+
+### 4. Start the frontend
+
+In terminal 2:
+
+```bash
+npm run dev -- --host 0.0.0.0
+```
+
+Vite proxies `/api/*` requests to the local backend. Leave the Backend API URL field blank in Settings while using this local development setup.
+
+### 5. Test on Android with Capacitor live reload
+
+Keep both servers running, make sure your phone and computer are on the same Wi-Fi network, and use your existing Capacitor live-reload configuration. The phone calls the Vite server, and Vite forwards API requests to the Node backend on your computer.
+
+If Windows Firewall prompts you, allow Node.js on your private network. If the backend cannot be reached, check that port 3001 is available and that both processes are running.
+
+## Production backend deployment
+
+Deploy the `server/` application to a Node.js hosting provider that supports long-running Node processes.
+
+Configure these environment variables in the hosting provider:
+
+- `GEMINI_API_KEY`: your private Gemini API key
+- `PORT`: supplied by the hosting provider (the server reads it automatically)
+- `CORS_ORIGIN`: optionally a comma-separated list of allowed web origins; Capacitor native clients may require `*` because the app does not use cookie credentials
+
+After deployment:
+
+1. Confirm `https://YOUR_BACKEND_HOST/api/health` returns JSON with `status: "ok"` and `aiConfigured: true`.
+2. Open the app's Settings and enter the backend URL, for example `https://YOUR_BACKEND_HOST`.
+3. Save settings and test AI chat and the spending audit.
+
+Use HTTPS for a deployed backend. Do not put `GEMINI_API_KEY` in a `VITE_*` variable, frontend source, Capacitor config, or app settings.
+
+## API endpoints
+
+- `GET /api/health`: backend readiness (does not reveal the key)
+- `POST /api/ai/chat`: structured budget assistant response (`SHIFT`, `LOG`, or `REPLY`)
+- `POST /api/ai/audit`: spending audit report
+
+The backend validates request sizes, restricts model IDs and category keys, validates AI actions, applies a per-IP rate limit, and keeps the Gemini key in server environment configuration.
+
+## Security notes
+
+- The previous frontend implementation stored the Gemini key in browser local storage and sent it directly to Google. That implementation has been removed; the app also clears the legacy `gemini_api_key` local-storage entry.
+- **Revoke and replace any Gemini key that was previously entered into the app.** It may have been exposed on the device or in browser storage.
+- The current backend has basic rate limiting but does not yet have user authentication. Before exposing a paid Gemini-backed endpoint to the public internet, add account authentication and per-user quotas. CORS is not authentication.
+- Keep the production backend URL on HTTPS and never commit `.env`.
+
+## Available scripts
+
+- `npm run dev`: Vite development server
+- `npm run build`: production frontend build
+- `npm run preview`: preview the production frontend build
+- `npm run server`: Node.js API server
+- `npm run server:watch`: restart the API server when backend files change
+- `npm run lint`: ESLint
