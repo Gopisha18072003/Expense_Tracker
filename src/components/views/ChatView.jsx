@@ -5,7 +5,7 @@ export default function ChatView({
   pendingAction, onConfirmAction, onCancelAction,
 }) {
   return (
-    <div className="flex flex-col h-[74vh] animate-in fade-in duration-200">
+    <div data-screen="assistant" className="flex flex-col h-[74vh] animate-in fade-in duration-200">
       <div className="flex-1 overflow-y-auto space-y-3 pr-1 pb-2">
         {messages.map((m, idx) => (
           <div key={idx} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
