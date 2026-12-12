@@ -192,7 +192,9 @@ export default function App() {
   const handleAddCreditCardPayment = (payment) => {
     const amount = Number(payment?.amount); const cardName = String(payment?.cardName || '').trim();
     if (!Number.isFinite(amount) || amount <= 0 || !cardName) return;
-    const outstanding = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD' && (item.cardName || 'Other card') === cardName).reduce((sum, item) => sum + (Number(item.amount) || 0), 0) - creditCardPayments.filter(item => (item.cardName || 'Other card') === cardName).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const normalizeCardName = (value) => String(value || 'Other card').trim().toLowerCase() || 'other card';
+    const cardKey = normalizeCardName(cardName);
+    const outstanding = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD' && normalizeCardName(item.cardName) === cardKey).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0) - creditCardPayments.filter(item => normalizeCardName(item.cardName) === cardKey).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
     if (amount > Math.max(0, outstanding)) { alert(`Payment exceeds this card's outstanding balance of ₹${Math.max(0, outstanding).toLocaleString('en-IN')}.`); return; }
     setCreditCardPayments(prev => [{ id: `cc_payment_${Date.now()}`, amount, cardName: cardName.slice(0, 50), date: payment.date || new Date().toISOString().slice(0, 10) }, ...prev]);
   };
