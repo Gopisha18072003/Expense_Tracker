@@ -233,24 +233,25 @@ export default function App() {
       .reduce((total, expense) => total + (Number(expense.amount) || 0), 0);
     const totalSpent = Math.max(trackedExpenses, Number(requestedAmount) || 0);
 
-    setCategories(prev => {
-      const category = prev[categoryKey];
-      if (!category) return prev;
-      const nextManualSpent = totalSpent - trackedExpenses;
-      const manualDelta = nextManualSpent - (Number(category.manualSpent) || 0);
-      const now = new Date();
-      const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
-      if (manualDelta !== 0) {
-        setMonthlyManualSpending(current => ({
-          ...current,
-          [monthKey]: {
-            ...(current[monthKey] || {}),
-            [categoryKey]: Math.max(0, (Number(current[monthKey]?.[categoryKey]) || 0) + manualDelta),
-          },
-        }));
-      }
-      return { ...prev, [categoryKey]: { ...category, manualSpent: nextManualSpent, spent: totalSpent } };
-    });
+    const currentCategory = categories[categoryKey];
+    if (!currentCategory) return;
+    const nextManualSpent = totalSpent - trackedExpenses;
+    const manualDelta = nextManualSpent - (Number(currentCategory.manualSpent) || 0);
+    const now = new Date();
+    const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+    if (manualDelta !== 0) {
+      setMonthlyManualSpending(current => ({
+        ...current,
+        [monthKey]: {
+          ...(current[monthKey] || {}),
+          [categoryKey]: Math.max(0, (Number(current[monthKey]?.[categoryKey]) || 0) + manualDelta),
+        },
+      }));
+    }
+    setCategories(prev => ({
+      ...prev,
+      [categoryKey]: { ...prev[categoryKey], manualSpent: nextManualSpent, spent: totalSpent },
+    }));
   };
 
 const ccSpendsByBank = transactions
@@ -374,80 +375,67 @@ const ccSpendsByBank = transactions
   };
 
   // Export handlers
-  const exportToExcelCsv = () => {
-    let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += 'FINANCIAL STATEMENT & MONTHLY REPORT\n';
-    csvContent += `Generated For,${profile.name}\n\n`;
-    csvContent += 'DATE,DESCRIPTION,MODE,BANK,TYPE,AMOUNT\n';
-    transactions.forEach(t => {
-      csvContent += `"${t.date}","${t.desc}","${t.mode}","${t.bank}","${t.type}",${t.amount}\n`;
-    });
-    const encodedUri = encodeURI(csvContent);
+  const exportToExcelCsv = (monthKey, summary) => {
+    if (!monthKey || !summary) return;
+    const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const rows = [
+      ['Monthly Summary', monthKey],
+      ['Total Expenses', summary.total],
+      ['Recorded Expenses', summary.trackedTotal],
+      ['Manually Adjusted Spending', summary.manualTotal],
+      ['Cash Expenses', summary.cash],
+      ['Credit Card Purchases', summary.card],
+      ['Savings Deposited', summary.savings],
+      ['Credit Card Repayments', summary.repayments],
+      [],
+      ['Category', 'Recorded', 'Manual Adjustment', 'Total'],
+      ...summary.categories.map(item => [item.key, item.tracked, item.manual, item.total]),
+      [],
+      ['Date', 'Description', 'Category', 'Payment Method', 'Amount'],
+      ...summary.expenses.map(item => [item.date, item.description || item.note || 'Daily expense', item.category, item.paymentMethod || 'CASH', item.amount]),
+    ];
+    const csv = rows.map(row => row.map(quote).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Monthly_Report_${profile.name.replace(/\s+/g, '_')}.csv`);
+    link.href = url;
+    link.download = `Monthly_Summary_${monthKey}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  const printMonthlyReport = () => {
-    // Generates a clean printable HTML report and triggers auto-download
-    const htmlReport = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Monthly Financial Statement - ${profile.name}</title>
-        <style>
-          body { font-family: sans-serif; padding: 24px; color: #111; }
-          h1 { margin-bottom: 4px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-          th, td { border: 1px solid #ccc; padding: 8px; text-align: left; font-size: 13px; }
-          th { background: #f2f2f2; }
-          .summary { margin-top: 16px; line-height: 1.6; }
-        </style>
-      </head>
-      <body>
-        <h1>Monthly Financial Statement</h1>
-        <p><strong>Account:</strong> ${profile.name} | <strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
-        <div class="summary">
-          <p><strong>Total Income:</strong> ₹${startingBalance}</p>
-          <p><strong>Fixed Obligations:</strong> ₹${fixedObligations}</p>
-          <p><strong>Total Investments:</strong> ₹${totalInvestments}</p>
-          <p><strong>Flexible Living Budget:</strong> ₹${totalFlexibleBudget}</p>
-          <p><strong>Total Spent:</strong> ₹${totalLivingSpent}</p>
-          <p><strong>Liquid Balance Left:</strong> ₹${remainingCashInPocket}</p>
-        </div>
-        <h3>Transactions Log</h3>
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Description</th><th>Mode</th><th>Bank</th><th>Type</th><th>Amount (₹)</th></tr>
-          </thead>
-          <tbody>
-            ${transactions.map(t => `
-              <tr>
-                <td>${t.date}</td>
-                <td>${t.desc}</td>
-                <td>${t.mode}</td>
-                <td>${t.bank}</td>
-                <td>${t.type}</td>
-                <td>₹${t.amount}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([htmlReport], { type: 'text/html' });
+  const printMonthlyReport = (monthKey, summary) => {
+    if (!monthKey || !summary) return;
+    const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const money = value => `₹${(Number(value) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Monthly Summary ${safe(monthKey)}</title>
+      <style>body{font-family:Arial,sans-serif;padding:28px;color:#172033}h1{margin-bottom:4px}.muted{color:#64748b}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}.metric{padding:12px;border:1px solid #dbe2ea;border-radius:8px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:9px;border:1px solid #dbe2ea;text-align:left;font-size:13px}th{background:#f1f5f9}</style></head><body>
+      <h1>Monthly Expense Summary</h1><p class="muted">${safe(monthKey)} · ${safe(profile.name)}</p>
+      <div class="grid">
+        <div class="metric"><b>Total expenses</b><br>${money(summary.total)}</div>
+        <div class="metric"><b>Recorded expenses</b><br>${money(summary.trackedTotal)}</div>
+        <div class="metric"><b>Manual adjustments</b><br>${money(summary.manualTotal)}</div>
+        <div class="metric"><b>Savings deposited</b><br>${money(summary.savings)}</div>
+        <div class="metric"><b>Cash expenses</b><br>${money(summary.cash)}</div>
+        <div class="metric"><b>Card purchases</b><br>${money(summary.card)}</div>
+        <div class="metric"><b>Card repayments</b><br>${money(summary.repayments)}</div>
+      </div>
+      <h2>Category breakdown</h2><table><thead><tr><th>Category</th><th>Recorded</th><th>Manual</th><th>Total</th></tr></thead><tbody>
+      ${summary.categories.map(item => `<tr><td>${safe(item.key)}</td><td>${money(item.tracked)}</td><td>${money(item.manual)}</td><td>${money(item.total)}</td></tr>`).join('')}
+      </tbody></table>
+      <h2>Recorded expenses</h2><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Payment</th><th>Amount</th></tr></thead><tbody>
+      ${summary.expenses.map(item => `<tr><td>${safe(item.date)}</td><td>${safe(item.description || item.note || 'Daily expense')}</td><td>${safe(item.category)}</td><td>${safe(item.paymentMethod || 'CASH')}</td><td>${money(item.amount)}</td></tr>`).join('')}
+      </tbody></table></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Monthly_Report_${profile.name.replace(/\s+/g, '_')}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Monthly_Summary_${monthKey}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
