@@ -103,6 +103,10 @@ main > div[class*="space-y-6"] > div:first-child [class*="text-slate-400"] {
 }
 main > div[class*="space-y-6"] > div:first-child input {
   color: #fff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  min-height: 0;
 }
 main > div[class*="space-y-6"] > div:first-child [class*="border-slate-800"] {
   border-color: rgba(255,255,255,.18) !important;
