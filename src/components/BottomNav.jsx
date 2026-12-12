@@ -1,43 +1,31 @@
 import { PieChart, ReceiptText, Sparkles, Wallet, PiggyBank } from 'lucide-react';
 
+const items = [
+  { id: 'dashboard', label: 'Budget', Icon: Wallet },
+  { id: 'analytics', label: 'Analytics', Icon: PieChart },
+  { id: 'expenses', label: 'Expenses', Icon: ReceiptText },
+  { id: 'savings', label: 'Savings', Icon: PiggyBank },
+  { id: 'chat', label: 'AI Agent', Icon: Sparkles },
+];
+
 export default function BottomNav({ activeTab, navigateToTab }) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-[#070a14] border-t border-emerald-500/30 shadow-[0_-12px_30px_rgba(0,0,0,0.9)] px-6 py-3 pb-6 flex justify-between items-center">
-      <button onClick={() => navigateToTab('dashboard')} className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-all duration-200 ${activeTab === 'dashboard' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
-        <div className={`p-1 rounded-xl transition ${activeTab === 'dashboard' ? 'bg-emerald-500/15' : ''}`}>
-          <Wallet size={20} />
-        </div>
-        <span>Budget</span>
-      </button>
-
-      <button onClick={() => navigateToTab('analytics')} className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-all duration-200 ${activeTab === 'analytics' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
-        <div className={`p-1 rounded-xl transition ${activeTab === 'analytics' ? 'bg-emerald-500/15' : ''}`}>
-          <PieChart size={20} />
-        </div>
-        <span>Analytics</span>
-      </button>
-
-      <button onClick={() => navigateToTab('expenses')} className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-all duration-200 ${activeTab === 'expenses' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
-        <div className={`p-1 rounded-xl transition ${activeTab === 'expenses' ? 'bg-emerald-500/15' : ''}`}>
-          <ReceiptText size={20} />
-        </div>
-        <span>Expenses</span>
-      </button>
-
-      <button onClick={() => navigateToTab('savings')} className={`flex flex-col items-center gap-1 text-[10px] font-semibold transition-all duration-200 ${activeTab === 'savings' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
-        <div className={`p-1 rounded-xl transition ${activeTab === 'savings' ? 'bg-emerald-500/15' : ''}`}>
-          <PiggyBank size={20} />
-        </div>
-        <span>Savings</span>
-      </button>
-
-      <button onClick={() => navigateToTab('chat')} className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition-all duration-200 ${activeTab === 'chat' ? 'text-emerald-400 scale-105' : 'text-slate-400 hover:text-slate-200'}`}>
-        <div className={`p-1 rounded-xl transition ${activeTab === 'chat' ? 'bg-emerald-500/15' : ''}`}>
-          <Sparkles size={20} />
-        </div>
-        <span>AI Agent</span>
-      </button>
-
+    <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto z-40 bg-[#070a14]/95 backdrop-blur-md border-t border-slate-800 shadow-[0_-8px_24px_rgba(0,0,0,0.55)] px-2 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 items-stretch">
+      {items.map(({ id, label, Icon }) => {
+        const active = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => navigateToTab(id)}
+            aria-current={active ? 'page' : undefined}
+            className={`min-w-0 w-full flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[9px] leading-tight font-semibold transition-colors ${active ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+            <span className="w-full text-center whitespace-nowrap">{label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }
