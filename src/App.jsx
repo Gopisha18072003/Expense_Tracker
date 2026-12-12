@@ -9,6 +9,9 @@ import ChatView from './components/views/ChatView';
 import SettingsView from './components/views/SettingsView';
 import InvestmentModal from './components/modals/InvestmentModal';
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+const SUPPORTED_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
 export default function App() {
   // Navigation & History State
   const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | analytics | chat | settings | profile
@@ -26,7 +29,10 @@ export default function App() {
   // Configuration State
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
   const [tempKey, setTempKey] = useState(apiKey);
-  const [aiModel, setAiModel] = useState(() => localStorage.getItem('gemini_model') || 'gemini-1.5-flash');
+  const [aiModel, setAiModel] = useState(() => {
+    const savedModel = localStorage.getItem('gemini_model');
+    return SUPPORTED_GEMINI_MODELS.includes(savedModel) ? savedModel : DEFAULT_GEMINI_MODEL;
+  });
 
   // Baseline Financials
   const [startingBalance, setStartingBalance] = useState(() => {
@@ -58,14 +64,32 @@ export default function App() {
 
   // Living Expense Categories
   const [categories, setCategories] = useState(() => {
-    const saved = localStorage.getItem('app_categories');
-    return saved ? JSON.parse(saved) : {
-      groceries: { name: 'Groceries & Essentials', allocated: 0, spent: 0, color: '#10b981', border: 'border-emerald-500/30' },
-      dining: { name: 'Dining & Delivery', allocated: 0, spent: 0, color: '#f59e0b', border: 'border-amber-500/30' },
-      commute: { name: 'Transit & Fuel', allocated: 0, spent: 0, color: '#3b82f6', border: 'border-blue-500/30' },
-      utilities: { name: 'Bills & Utilities', allocated: 0, spent: 0, color: '#8b5cf6', border: 'border-indigo-500/30' },
-      discretionary: { name: 'Discretionary / Misc', allocated: 0, spent: 0, color: '#ec4899', border: 'border-fuchsia-500/30' },
+    const defaults = {
+      groceries: { name: 'Groceries & Essentials', allocated: 0, spent: 0, manualSpent: 0, color: '#10b981', border: 'border-emerald-500/30' },
+      dining: { name: 'Dining & Delivery', allocated: 0, spent: 0, manualSpent: 0, color: '#f59e0b', border: 'border-amber-500/30' },
+      commute: { name: 'Transit & Fuel', allocated: 0, spent: 0, manualSpent: 0, color: '#3b82f6', border: 'border-blue-500/30' },
+      utilities: { name: 'Bills & Utilities', allocated: 0, spent: 0, manualSpent: 0, color: '#8b5cf6', border: 'border-indigo-500/30' },
+      discretionary: { name: 'Discretionary / Misc', allocated: 0, spent: 0, manualSpent: 0, color: '#ec4899', border: 'border-fuchsia-500/30' },
     };
+    const saved = localStorage.getItem('app_categories');
+    if (!saved) return defaults;
+
+    const savedCategories = JSON.parse(saved);
+    const expenseTotals = dailyExpenses.reduce((totals, expense) => {
+      if (expense && expense.category && Number.isFinite(Number(expense.amount)) && Number(expense.amount) > 0) {
+        totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
+      }
+      return totals;
+    }, {});
+
+    return Object.fromEntries(Object.entries({ ...defaults, ...savedCategories }).map(([key, category]) => {
+      const trackedExpenses = expenseTotals[key] || 0;
+      const legacySpent = Number(category.spent) || 0;
+      const manualSpent = Number.isFinite(Number(category.manualSpent))
+        ? Math.max(0, Number(category.manualSpent))
+        : Math.max(0, legacySpent - trackedExpenses);
+      return [key, { ...category, manualSpent, spent: manualSpent + trackedExpenses }];
+    }));
   });
 
 
@@ -107,25 +131,62 @@ export default function App() {
   };
 
   const handleAddDailyExpense = (expense) => {
-    setDailyExpenses(prev => [expense, ...prev]);
-    setCategories(prev => ({
-      ...prev,
-      [expense.category]: {
-        ...prev[expense.category],
-        spent: (parseFloat(prev[expense.category].spent) || 0) + expense.amount,
-      },
-    }));
+    const amount = Number(expense?.amount);
+    if (!expense?.id || !categories[expense.category] || !Number.isFinite(amount) || amount <= 0) return;
+
+    const normalizedExpense = { ...expense, amount };
+    setDailyExpenses(prev => [normalizedExpense, ...prev]);
+    setCategories(prev => {
+      const category = prev[expense.category];
+      if (!category) return prev;
+      return {
+        ...prev,
+        [expense.category]: {
+          ...category,
+          manualSpent: Number(category.manualSpent) || 0,
+          spent: (Number(category.spent) || 0) + amount,
+        },
+      };
+    });
   };
 
   const handleDeleteDailyExpense = (expense) => {
-    setDailyExpenses(prev => prev.filter(item => item.id !== expense.id));
-    setCategories(prev => ({
-      ...prev,
-      [expense.category]: {
-        ...prev[expense.category],
-        spent: Math.max(0, (parseFloat(prev[expense.category].spent) || 0) - expense.amount),
-      },
-    }));
+    if (!expense?.id || !dailyExpenses.some(item => item.id === expense.id)) return;
+
+    const remainingExpenses = dailyExpenses.filter(item => item.id !== expense.id);
+    setDailyExpenses(remainingExpenses);
+    setCategories(prev => {
+      const category = prev[expense.category];
+      if (!category) return prev;
+      const trackedExpenses = remainingExpenses
+        .filter(item => item.category === expense.category)
+        .reduce((total, item) => total + (Number(item.amount) || 0), 0);
+      const manualSpent = Math.max(0, Number(category.manualSpent) || 0);
+      return {
+        ...prev,
+        [expense.category]: { ...category, manualSpent, spent: manualSpent + trackedExpenses },
+      };
+    });
+  };
+
+  const updateCategorySpent = (categoryKey, requestedAmount) => {
+    const trackedExpenses = dailyExpenses
+      .filter(expense => expense.category === categoryKey)
+      .reduce((total, expense) => total + (Number(expense.amount) || 0), 0);
+    const totalSpent = Math.max(trackedExpenses, Number(requestedAmount) || 0);
+
+    setCategories(prev => {
+      const category = prev[categoryKey];
+      if (!category) return prev;
+      return {
+        ...prev,
+        [categoryKey]: {
+          ...category,
+          manualSpent: totalSpent - trackedExpenses,
+          spent: totalSpent,
+        },
+      };
+    });
   };
 
 const ccSpendsByBank = transactions
@@ -407,8 +468,9 @@ Provide concise output formatted in JSON:
 Current Categories: ${JSON.stringify(categories)}. 
 Investments: ${JSON.stringify(investments)}.
 Available flexible living cash: ₹${remainingCashInPocket}.
+For LOG, include a short "description" for the expense.
 Respond ONLY in valid JSON:
-{"action":"SHIFT"|"LOG"|"REPLY","from":"dining","to":"groceries","amount":0,"message":"Short response"}`
+{"action":"SHIFT"|"LOG"|"REPLY","from":"dining","to":"groceries","amount":0,"description":"Expense description","message":"Short response"}`
             }]
           },
           generationConfig: {
@@ -421,22 +483,54 @@ Respond ONLY in valid JSON:
 
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
-      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      const amount = Number(parsed.amount);
+      const validAmount = Number.isFinite(amount) && amount > 0;
+      let responseMessage = typeof parsed.message === 'string' && parsed.message.trim()
+        ? parsed.message.trim()
+        : 'I could not understand the AI response. Please try again.';
 
-      if (parsed.action === 'SHIFT' && parsed.from && parsed.to && parsed.amount) {
-        setCategories(prev => ({
-          ...prev,
-          [parsed.from]: { ...prev[parsed.from], allocated: prev[parsed.from].allocated - parsed.amount },
-          [parsed.to]: { ...prev[parsed.to], allocated: prev[parsed.to].allocated + parsed.amount }
-        }));
-      } else if (parsed.action === 'LOG' && parsed.to && parsed.amount) {
-        setCategories(prev => ({
-          ...prev,
-          [parsed.to]: { ...prev[parsed.to], spent: prev[parsed.to].spent + parsed.amount }
-        }));
+      if (parsed.action === 'SHIFT') {
+        const source = categories[parsed.from];
+        const target = categories[parsed.to];
+        if (!source || !target || parsed.from === parsed.to || !validAmount) {
+          responseMessage = 'I could not apply that transfer because the categories or amount were invalid.';
+        } else if (amount > (Number(source.allocated) || 0)) {
+          responseMessage = 'I could not apply that transfer because the source category does not have enough allocated budget.';
+        } else {
+          setCategories(prev => {
+            const currentSource = prev[parsed.from];
+            const currentTarget = prev[parsed.to];
+            if (!currentSource || !currentTarget || amount > (Number(currentSource.allocated) || 0)) return prev;
+            return {
+              ...prev,
+              [parsed.from]: { ...currentSource, allocated: (Number(currentSource.allocated) || 0) - amount },
+              [parsed.to]: { ...currentTarget, allocated: (Number(currentTarget.allocated) || 0) + amount },
+            };
+          });
+        }
+      } else if (parsed.action === 'LOG') {
+        if (!categories[parsed.to] || !validAmount) {
+          responseMessage = 'I could not log that expense because the category or amount was invalid.';
+        } else {
+          const description = typeof parsed.description === 'string' && parsed.description.trim()
+            ? parsed.description.trim()
+            : userText;
+          const today = new Date();
+          const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+          handleAddDailyExpense({
+            id: `expense_ai_${Date.now()}`,
+            description,
+            amount,
+            category: parsed.to,
+            date: localDate,
+          });
+        }
+      } else if (parsed.action !== 'REPLY') {
+        responseMessage = 'I could not apply that request. Please try again with a valid category and amount.';
       }
 
-      setMessages(prev => [...prev, { sender: 'ai', text: parsed.message }]);
+      setMessages(prev => [...prev, { sender: 'ai', text: responseMessage }]);
     } catch (err) {
       if (err.name === 'AbortError') {
         setMessages(prev => [...prev, { sender: 'ai', text: 'The AI response took too long. Please try again.' }]);
@@ -485,6 +579,7 @@ Respond ONLY in valid JSON:
             <DashboardView
               categories={categories}
               setCategories={setCategories}
+              updateCategorySpent={updateCategorySpent}
               investments={investments}
               setInvestments={setInvestments}
               setEditingInvestment={setEditingInvestment}
