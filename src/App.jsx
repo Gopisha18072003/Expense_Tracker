@@ -394,11 +394,11 @@ const ccSpendsByBank = transactions
 
   // Export the selected month's summary, category totals, and individual recorded expenses.
   const exportToExcelCsv = (monthKey, summary) => {
-    if (!/^\\d{4}-\\d{2}$/.test(String(monthKey || '')) || !summary) return;
+    if (!/^\d{4}-\d{2}$/.test(String(monthKey || '')) || !summary) return;
     const quote = value => {
       let cell = String(value ?? '');
       // Prevent spreadsheet formula execution for text cells.
-      if (/^[\\s]*[=+@]/.test(cell)) cell = `'${cell}`;
+      if (/^[\s]*[=+@]/.test(cell)) cell = `'${cell}`;
       return '"' + cell.replace(/"/g, '""') + '"';
     };
     const rows = [
@@ -423,13 +423,13 @@ const ccSpendsByBank = transactions
         item.amount,
       ]),
     ];
-    const csv = '\\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\\r\\n');
+    const csv = '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n');
     downloadFile(csv, 'text/csv;charset=utf-8;', `Monthly_Summary_${monthKey}.csv`);
   };
 
   // Download a self-contained HTML report that can also be printed/saved as PDF by the user.
   const printMonthlyReport = (monthKey, summary) => {
-    if (!/^\\d{4}-\\d{2}$/.test(String(monthKey || '')) || !summary) return;
+    if (!/^\d{4}-\d{2}$/.test(String(monthKey || '')) || !summary) return;
     const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     }[char]));
