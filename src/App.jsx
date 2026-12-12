@@ -553,7 +553,7 @@ const ccSpendsByBank = transactions
             const allocations = action.allocations;
             const allocationKeys = allocations && typeof allocations === 'object' && !Array.isArray(allocations) ? Object.keys(allocations) : [];
             const salary = Number(action.salary);
-            const available = Math.max(0, salary - fixedObligations - totalInvestments);
+            const available = Math.max(0, salary - fixedObligations - totalInvestments - monthlySavingsTarget);
             const allValid = keys.length > 0 && allocationKeys.length === keys.length
               && keys.every(key => allocationKeys.includes(key) && Number.isFinite(Number(allocations[key])) && Number(allocations[key]) >= 0);
             const total = allValid ? keys.reduce((sum, key) => sum + Number(allocations[key]), 0) : NaN;
@@ -644,7 +644,7 @@ const ccSpendsByBank = transactions
       const allocations = action.allocations;
       const allocationKeys = allocations && typeof allocations === 'object' && !Array.isArray(allocations) ? Object.keys(allocations) : [];
       const salary = Number(action.salary);
-      const available = Math.max(0, salary - fixedObligations - totalInvestments);
+      const available = Math.max(0, salary - fixedObligations - totalInvestments - monthlySavingsTarget);
       const allValid = allocationKeys.length === keys.length
         && keys.every(key => allocationKeys.includes(key) && Number.isFinite(Number(allocations[key])) && Number(allocations[key]) >= 0);
       const total = allValid ? keys.reduce((sum, key) => sum + Number(allocations[key]), 0) : NaN;
