@@ -304,3 +304,79 @@ main [class*="rounded-2xl"] { border-radius: 17px !important; }
 [data-screen="settings"] > section > div[class*="rounded-xl"] {
   border-radius: 16px !important;
 }
+
+
+/* Phase 3 — interaction feedback, motion and accessibility polish */
+@keyframes finance-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+main [data-screen] > section,
+main [data-screen] > form,
+main [data-screen] > div[class*="rounded-"] {
+  animation: finance-rise-in .28s ease both;
+}
+main [data-screen] button:focus-visible,
+header button:focus-visible,
+nav button:focus-visible {
+  outline: 3px solid rgba(22, 134, 95, .28) !important;
+  outline-offset: 2px;
+}
+main [data-screen] button:disabled {
+  cursor: not-allowed;
+  filter: saturate(.7);
+}
+main [data-screen] button:not(:disabled):hover {
+  filter: brightness(.985);
+}
+main [data-screen] [role="status"] {
+  border-radius: 14px;
+  background: #f1f7f2;
+  border: 1px solid #dfebe1;
+  padding: 11px 13px;
+}
+main [data-screen] [class*="border-dashed"] {
+  border-style: dashed !important;
+  border-width: 1.5px !important;
+  border-color: #d8e4da !important;
+}
+main [data-screen] input[type="date"],
+main [data-screen] input[type="month"] {
+  min-width: 0;
+  font-size: 12px;
+}
+main [data-screen] button,
+nav[aria-label="Main navigation"] button,
+header button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+main [data-screen="assistant"] > div:first-child {
+  overscroll-behavior: contain;
+}
+main [data-screen="assistant"] > div:first-child > div > div {
+  max-width: min(88%, 390px);
+  overflow-wrap: anywhere;
+}
+main [data-screen="assistant"] > div:first-child > div > div[class*="bg-emerald-500"] {
+  background: #dff3e7 !important;
+  color: #174d36 !important;
+}
+main [data-screen="assistant"] > div:first-child > div > div[class*="bg-[#10141f]"] {
+  background: #fff !important;
+  border-color: #e3ebe4 !important;
+}
+main [data-screen="assistant"] input {
+  min-height: 44px;
+}
+nav[aria-label="Main navigation"] button:active {
+  transform: scale(.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
