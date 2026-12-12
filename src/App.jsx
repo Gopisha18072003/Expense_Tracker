@@ -549,7 +549,12 @@ const ccSpendsByBank = transactions
             valid = Boolean(current) && (action.name === undefined || typeof action.name === 'string')
               && (action.description === undefined || typeof action.description === 'string')
               && (action.amount === undefined || (Number.isFinite(amount) && amount >= 0));
-            preview = valid ? `Update investment “${current.name}” with the requested details.` : '';
+            preview = valid ? [
+              `Update investment “${current.name}”.`,
+              action.name !== undefined ? `Name: ${action.name}.` : '',
+              action.description !== undefined ? `Description: ${action.description}.` : '',
+              action.amount !== undefined ? `Monthly target: ₹${amount.toLocaleString('en-IN')}.` : '',
+            ].filter(Boolean).join(' ') : '';
             break;
           }
           case 'DELETE_INVESTMENT': {
