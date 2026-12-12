@@ -1,6 +1,8 @@
 export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAiModel, saveSettings, testBackendConnection, backendStatus, isCheckingBackend }) {
   return (
-    <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-4 animate-in fade-in duration-200">
+    <div data-screen="settings" className="space-y-5 pb-8 animate-in fade-in duration-200">
+      <div className="px-1"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">Preferences</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Settings</h1><p className="mt-1 text-xs text-slate-500">Manage your AI connection and app preferences.</p></div>
+      <section className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm space-y-4">
       <h3 className="text-xs font-bold uppercase tracking-wider text-white">AI Backend Configuration</h3>
       <div>
         <label className="text-xs text-slate-400 block mb-1">Backend API URL</label>
@@ -33,6 +35,7 @@ export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAi
         {isCheckingBackend ? 'Testing connection…' : 'Test Backend Connection'}
       </button>
       {backendStatus && <p role="status" className="text-[10px] text-slate-300 leading-relaxed break-words">{backendStatus}</p>}
+      </section>
     </div>
   );
 }
