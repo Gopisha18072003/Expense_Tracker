@@ -4,6 +4,7 @@ import BottomNav from './components/BottomNav';
 import DashboardView from './components/views/DashboardView';
 import AnalyticsView from './components/views/AnalyticsView';
 import DailyExpensesView from './components/views/DailyExpensesView';
+import SavingsView from './components/views/SavingsView';
 import ProfileView from './components/views/ProfileView';
 import ChatView from './components/views/ChatView';
 import SettingsView from './components/views/SettingsView';
@@ -44,6 +45,9 @@ export default function App() {
     const saved = localStorage.getItem('app_fixed_obligations');
     return saved ? parseFloat(saved) : 0;
   });
+  const [monthlySavingsTarget, setMonthlySavingsTarget] = useState(() => Number(localStorage.getItem('app_monthly_savings_target')) || 0);
+  const [savingsDeposits, setSavingsDeposits] = useState(() => { const saved = localStorage.getItem('app_savings_deposits'); return saved ? JSON.parse(saved) : []; });
+  const [creditCardPayments, setCreditCardPayments] = useState(() => { const saved = localStorage.getItem('app_credit_card_payments'); return saved ? JSON.parse(saved) : []; });
 
   // 1 & 2. DYNAMIC INVESTMENTS (Add, Remove, Edit via Modal)
   const [investments, setInvestments] = useState(() => {
@@ -115,6 +119,9 @@ export default function App() {
   useEffect(() => { localStorage.removeItem('gemini_api_key'); }, []);
   useEffect(() => { localStorage.setItem('app_starting_balance', startingBalance.toString()); }, [startingBalance]);
   useEffect(() => { localStorage.setItem('app_fixed_obligations', fixedObligations.toString()); }, [fixedObligations]);
+  useEffect(() => { localStorage.setItem('app_monthly_savings_target', monthlySavingsTarget.toString()); }, [monthlySavingsTarget]);
+  useEffect(() => { localStorage.setItem('app_savings_deposits', JSON.stringify(savingsDeposits)); }, [savingsDeposits]);
+  useEffect(() => { localStorage.setItem('app_credit_card_payments', JSON.stringify(creditCardPayments)); }, [creditCardPayments]);
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
@@ -124,23 +131,27 @@ export default function App() {
 
   // Derived Totals
   const totalInvestments = investments.reduce((acc, curr) => acc + (parseFloat(curr.target) || 0), 0);
-  const totalFlexibleBudget = Math.max(0, startingBalance - fixedObligations - totalInvestments);
+  const totalSavingsDeposited = savingsDeposits.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonthSavings = savingsDeposits.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const totalFlexibleBudget = Math.max(0, startingBalance - fixedObligations - totalInvestments - monthlySavingsTarget);
   const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
-  const remainingCashInPocket = totalFlexibleBudget - totalLivingSpent;
-
-  const updateStartingBalanceFromPool = (pool) => {
-    setStartingBalance(pool + fixedObligations + totalInvestments);
-  };
-
-  const updateStartingBalanceFromLiquid = (liquid) => {
-    updateStartingBalanceFromPool(Math.max(0, liquid + totalLivingSpent));
-  };
+  const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const totalCcPayments = creditCardPayments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const creditCardOutstanding = Math.max(0, totalCcPurchases - totalCcPayments);
+  const ccOutstandingByCard = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((result, item) => { const card = item.cardName || 'Other card'; result[card] = (result[card] || 0) + (Number(item.amount) || 0); return result; }, {});
+  creditCardPayments.forEach(item => { const card = item.cardName || 'Other card'; ccOutstandingByCard[card] = Math.max(0, (ccOutstandingByCard[card] || 0) - (Number(item.amount) || 0)); });
+  const cashPaidLivingExpenses = Math.max(0, totalLivingSpent - totalCcPurchases);
+  const remainingBudget = totalFlexibleBudget - totalLivingSpent;
+  const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - totalSavingsDeposited - cashPaidLivingExpenses - totalCcPayments;
+  const updateStartingBalanceFromPool = (pool) => { setStartingBalance(pool + fixedObligations + totalInvestments + monthlySavingsTarget); };
+  const updateStartingBalanceFromLiquid = (liquid) => { setStartingBalance(Math.max(0, liquid + fixedObligations + totalInvestments + totalSavingsDeposited + cashPaidLivingExpenses + totalCcPayments)); };
 
   const handleAddDailyExpense = (expense) => {
     const amount = Number(expense?.amount);
     if (!expense?.id || !categories[expense.category] || !Number.isFinite(amount) || amount <= 0) return;
 
-    const normalizedExpense = { ...expense, amount };
+    const normalizedExpense = { ...expense, amount, paymentMethod: expense.paymentMethod === 'CREDIT_CARD' ? 'CREDIT_CARD' : 'CASH', cardName: expense.paymentMethod === 'CREDIT_CARD' ? String(expense.cardName || 'Other card').trim().slice(0, 50) : '' };
     setDailyExpenses(prev => [normalizedExpense, ...prev]);
     setCategories(prev => {
       const category = prev[expense.category];
@@ -154,6 +165,14 @@ export default function App() {
         },
       };
     });
+  };
+
+  const handleAddCreditCardPayment = (payment) => {
+    const amount = Number(payment?.amount); const cardName = String(payment?.cardName || '').trim();
+    if (!Number.isFinite(amount) || amount <= 0 || !cardName) return;
+    const outstanding = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD' && (item.cardName || 'Other card') === cardName).reduce((sum, item) => sum + (Number(item.amount) || 0), 0) - creditCardPayments.filter(item => (item.cardName || 'Other card') === cardName).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    if (amount > Math.max(0, outstanding)) { alert(`Payment exceeds this card's outstanding balance of ₹${Math.max(0, outstanding).toLocaleString('en-IN')}.`); return; }
+    setCreditCardPayments(prev => [{ id: `cc_payment_${Date.now()}`, amount, cardName: cardName.slice(0, 50), date: payment.date || new Date().toISOString().slice(0, 10) }, ...prev]);
   };
 
   const handleDeleteDailyExpense = (expense) => {
@@ -410,8 +429,10 @@ const ccSpendsByBank = transactions
       ],
       rules: [
         'Daily expense records update category spending automatically.',
-        'Investment target amounts contribute to total investments.',
-        'Flexible living budget equals starting balance minus fixed obligations and investment targets.',
+        'Investment target amounts and monthly savings target reduce the flexible living budget.',
+        'Credit-card purchases count as expenses immediately and increase card outstanding.',
+        'Credit-card repayments reduce cash and card outstanding but are not counted as a second expense.',
+        'Savings deposits increase saved balance and reduce cash.',
         'Category spent includes tracked expenses and any manually entered spending.',
         'Transactions are imported/recorded app data and are read-only to this assistant.',
       ],
@@ -420,6 +441,11 @@ const ccSpendsByBank = transactions
     startingBalance,
     fixedObligations,
     totalInvestments,
+    monthlySavingsTarget,
+    totalSavingsDeposited,
+    savingsDeposits: savingsDeposits.slice(0, 50),
+    creditCardOutstanding,
+    creditCardPayments: creditCardPayments.slice(0, 50),
     totalFlexibleBudget,
     totalLivingSpent,
     remainingCashInPocket,
@@ -790,6 +816,10 @@ const ccSpendsByBank = transactions
               updateStartingBalanceFromLiquid={updateStartingBalanceFromLiquid}
               totalCcSpentAllBanks={totalCcSpentAllBanks}
               ccSpendsByBank={ccSpendsByBank}
+               creditCardOutstanding={creditCardOutstanding}
+               ccOutstandingByCard={ccOutstandingByCard}
+               monthlySavingsTarget={monthlySavingsTarget}
+               totalSavingsDeposited={totalSavingsDeposited}
               filteredTransactions={filteredTransactions}
             />
           )}
@@ -805,12 +835,12 @@ const ccSpendsByBank = transactions
           )}
 
           {activeTab === 'expenses' && (
-            <DailyExpensesView
-              categories={categories}
-              expenses={dailyExpenses}
-              onAddExpense={handleAddDailyExpense}
-              onDeleteExpense={handleDeleteDailyExpense}
-            />
+            <DailyExpensesView categories={categories} expenses={dailyExpenses} onAddExpense={handleAddDailyExpense} onDeleteExpense={handleDeleteDailyExpense}
+              creditCardOutstanding={creditCardOutstanding} ccOutstandingByCard={ccOutstandingByCard} creditCardPayments={creditCardPayments} onAddCreditCardPayment={handleAddCreditCardPayment} />
+          )}
+          {activeTab === 'savings' && (
+            <SavingsView monthlySavingsTarget={monthlySavingsTarget} setMonthlySavingsTarget={setMonthlySavingsTarget} savingsDeposits={savingsDeposits}
+              setSavingsDeposits={setSavingsDeposits} totalSavingsDeposited={totalSavingsDeposited} currentMonthSavings={currentMonthSavings} remainingBudget={remainingBudget} />
           )}
 
           {activeTab === 'profile' && (
