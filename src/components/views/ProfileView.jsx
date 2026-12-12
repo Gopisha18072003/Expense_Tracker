@@ -50,7 +50,7 @@ export default function ProfileView({
   const monthLabel = new Date(`${selectedMonth}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="space-y-5 pb-8 animate-in fade-in duration-200">
+    <div data-screen="profile" className="space-y-5 pb-8 animate-in fade-in duration-200">
       <div className="p-5 rounded-3xl bg-[#10141f] border border-slate-800 space-y-4 text-center">
         <div className="relative w-20 h-20 mx-auto">
           {profile.photo ? (
