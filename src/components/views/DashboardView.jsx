@@ -45,6 +45,7 @@ export default function DashboardView({
             style={{ fontSize: "1.8rem", lineHeight: 1 }}
           />
         </div>
+        <p className="text-[10px] text-slate-500">Cash available after cash expenses, savings deposits and card repayments. Unpaid credit-card purchases are shown separately as Card Due.</p>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
           <div>
             <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Fixed Debts / Rent</span>
