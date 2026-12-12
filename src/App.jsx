@@ -27,8 +27,9 @@ export default function App() {
   const fileInputRef = useRef(null);
 
   // Configuration State
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
-  const [tempKey, setTempKey] = useState(apiKey);
+  const [apiBaseUrl, setApiBaseUrl] = useState(() =>
+    localStorage.getItem('app_api_base_url') || import.meta.env.VITE_API_BASE_URL || ''
+  );
   const [aiModel, setAiModel] = useState(() => {
     const savedModel = localStorage.getItem('gemini_model');
     return SUPPORTED_GEMINI_MODELS.includes(savedModel) ? savedModel : DEFAULT_GEMINI_MODEL;
@@ -107,6 +108,8 @@ export default function App() {
 
   // Sync to Storage
   useEffect(() => { localStorage.setItem('user_profile', JSON.stringify(profile)); }, [profile]);
+  // Remove legacy client-side Gemini credentials from previous app versions.
+  useEffect(() => { localStorage.removeItem('gemini_api_key'); }, []);
   useEffect(() => { localStorage.setItem('app_starting_balance', startingBalance.toString()); }, [startingBalance]);
   useEffect(() => { localStorage.setItem('app_fixed_obligations', fixedObligations.toString()); }, [fixedObligations]);
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
@@ -387,54 +390,45 @@ const ccSpendsByBank = transactions
     URL.revokeObjectURL(url);
   };
 
+  const buildAiContext = () => ({
+    startingBalance,
+    fixedObligations,
+    investments,
+    categories,
+    remainingCashInPocket,
+    transactions,
+  });
+
+  const getApiUrl = (path) => `${apiBaseUrl.trim().replace(/\\/+$/, '')}${path}`;
+
   // AI Spending Audit
   const generateAiSpendingAudit = async () => {
-    const cleanKey = (apiKey || '').trim();
-    if (!cleanKey) {
-      alert('Please save your Gemini API key in Settings first.');
-      navigateToTab('settings');
-      return;
-    }
-
     setIsGeneratingAudit(true);
     try {
-      const prompt = `Perform a high-precision personal finance diagnosis on my budget:
-- Monthly Income: ₹${startingBalance}
-- Fixed Obligations: ₹${fixedObligations}
-- Monthly Investments: ₹${totalInvestments} (${JSON.stringify(investments)})
-- Flexible Living Budget: ₹${totalFlexibleBudget}
-- Current Living Spends: ${JSON.stringify(categories)}
-- Recent Transactions: ${JSON.stringify(transactions)}
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30_000);
+      let res;
+      try {
+        res = await fetch(getApiUrl('/api/ai/audit'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({ model: aiModel, context: buildAiContext() }),
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-Provide concise output formatted in JSON:
-{
-  "leak_alert": "One key area consuming too much money",
-  "recommended_savings": "Exact amount in ₹ and where to trim it",
-  "action_tip": "Concrete saving action for the upcoming week"
-}`;
-
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1/models/${aiModel}:generateContent?key=${cleanKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            maxOutputTokens: 300,
-            temperature: 0.2
-          }
-        })
-      });
-
-      if (!res.ok) throw new Error(await res.text());
-      const data = await res.json();
-      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'AI audit request failed.');
+      const parsed = data;
       setAiAuditReport(parsed);
       localStorage.setItem('ai_audit_cache', JSON.stringify(parsed));
     } catch (err) {
-      alert(`AI Audit Failed: ${err.message}`);
+      alert(`AI Audit Failed: ${err.name === 'AbortError' ? 'The request timed out. Please try again.' : err.message}`);
+    } finally {
+      setIsGeneratingAudit(false);
     }
-    setIsGeneratingAudit(false);
   };
 
   // Chat agent
@@ -445,45 +439,20 @@ Provide concise output formatted in JSON:
     setChatInput('');
     setIsThinking(true);
 
-    const cleanKey = (apiKey || '').trim();
-    if (!cleanKey) {
-      setMessages(prev => [...prev, { sender: 'ai', text: "Please enter your Gemini API key in Settings." }]);
-      setIsThinking(false);
-      return;
-    }
-
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
 
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1/models/${aiModel}:generateContent?key=${cleanKey}`, {
+      const res = await fetch(getApiUrl('/api/ai/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: userText }] }],
-          systemInstruction: {
-            parts: [{
-              text: `You are an automated budget manager. 
-Current Categories: ${JSON.stringify(categories)}. 
-Investments: ${JSON.stringify(investments)}.
-Available flexible living cash: ₹${remainingCashInPocket}.
-For LOG, include a short "description" for the expense.
-Respond ONLY in valid JSON:
-{"action":"SHIFT"|"LOG"|"REPLY","from":"dining","to":"groceries","amount":0,"description":"Expense description","message":"Short response"}`
-            }]
-          },
-          generationConfig: {
-            responseMimeType: "application/json",
-            maxOutputTokens: 250,
-            temperature: 0.2
-          }
-        })
+        body: JSON.stringify({ message: userText, model: aiModel, context: buildAiContext() }),
       });
 
-      if (!res.ok) throw new Error(await res.text());
-      const data = await res.json();
-      const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'AI chat request failed.');
+      const parsed = data;
       const amount = Number(parsed.amount);
       const validAmount = Number.isFinite(amount) && amount > 0;
       let responseMessage = typeof parsed.message === 'string' && parsed.message.trim()
@@ -544,11 +513,21 @@ Respond ONLY in valid JSON:
   };
 
   const saveSettings = () => {
-    const trimmedKey = (tempKey || '').trim();
-    localStorage.setItem('gemini_api_key', trimmedKey);
+    const trimmedBaseUrl = (apiBaseUrl || '').trim().replace(/\\/+$/, '');
+    if (trimmedBaseUrl) {
+      try {
+        const parsedUrl = new URL(trimmedBaseUrl);
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('Invalid protocol');
+      } catch {
+        alert('Please enter a valid backend URL, including https:// or http://.');
+        return;
+      }
+    }
+    localStorage.setItem('app_api_base_url', trimmedBaseUrl);
     localStorage.setItem('gemini_model', aiModel);
-    setApiKey(trimmedKey);
-    alert('Settings Saved!');
+    localStorage.removeItem('gemini_api_key');
+    setApiBaseUrl(trimmedBaseUrl);
+    alert('Backend settings saved!');
   };
 
   const filteredTransactions = transactions.filter(t => {
@@ -630,7 +609,7 @@ Respond ONLY in valid JSON:
 
 
           {activeTab === 'settings' && (
-            <SettingsView tempKey={tempKey} setTempKey={setTempKey} aiModel={aiModel} setAiModel={setAiModel} saveSettings={saveSettings} />
+            <SettingsView apiBaseUrl={apiBaseUrl} setApiBaseUrl={setApiBaseUrl} aiModel={aiModel} setAiModel={setAiModel} saveSettings={saveSettings} />
           )}
         </main>
 
