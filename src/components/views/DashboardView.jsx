@@ -3,6 +3,7 @@ import { CreditCard, PiggyBank, Plus, TrendingUp, Trash2, Edit3, Smartphone } fr
 export default function DashboardView({
   categories,
   setCategories,
+  updateCategorySpent,
   investments,
   setInvestments,
   setEditingInvestment,
@@ -127,8 +128,8 @@ export default function DashboardView({
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-slate-500">₹</span>
-                    <input type="number" value={inv.target} onChange={(e) => {
-                      const val = parseFloat(e.target.value) || 0;
+                    <input type="number" min="0" step="0.01" value={inv.target} onChange={(e) => {
+                      const val = Math.max(0, parseFloat(e.target.value) || 0);
                       setInvestments(prev => prev.map(item => item.id === inv.id ? { ...item, target: val } : item));
                     }} className="w-16 bg-[#121622] border border-slate-800 rounded-lg px-2 py-1 text-xs text-center font-bold text-emerald-400 focus:outline-none" />
                   </div>
@@ -164,16 +165,16 @@ export default function DashboardView({
               <div className="flex gap-2">
                 <div className="flex-1">
                   <label className="text-[10px] text-slate-400 block mb-0.5">Allocated (₹)</label>
-                  <input type="number" value={cat.allocated} onChange={(e) => {
-                    const val = parseFloat(e.target.value) || 0;
+                  <input type="number" min="0" step="0.01" value={cat.allocated} onChange={(e) => {
+                    const val = Math.max(0, parseFloat(e.target.value) || 0);
                     setCategories(prev => ({ ...prev, [key]: { ...prev[key], allocated: val } }));
                   }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-emerald-400 focus:outline-none focus:border-emerald-500" />
                 </div>
                 <div className="flex-1">
                   <label className="text-[10px] text-slate-400 block mb-0.5">Spent Used (₹)</label>
-                  <input type="number" value={cat.spent} onChange={(e) => {
-                    const val = parseFloat(e.target.value) || 0;
-                    setCategories(prev => ({ ...prev, [key]: { ...prev[key], spent: val } }));
+                  <input type="number" min="0" step="0.01" value={cat.spent} onChange={(e) => {
+                    const val = Math.max(0, parseFloat(e.target.value) || 0);
+                    updateCategorySpent(key, val);
                   }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-rose-400 focus:outline-none focus:border-rose-500" />
                 </div>
               </div>
