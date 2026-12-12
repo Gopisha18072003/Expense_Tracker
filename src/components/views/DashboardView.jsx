@@ -30,7 +30,11 @@ export default function DashboardView({
   filteredTransactions,
 }) {
   return (
-    <div className="space-y-6 pb-8 animate-in fade-in duration-200">
+    <div data-screen="dashboard" className="space-y-6 pb-8 animate-in fade-in duration-200">
+      <div className="flex items-end justify-between px-1 -mb-2">
+        <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">Overview</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Your money, clearly.</h1><p className="mt-1 text-xs text-slate-500">A quick view of your monthly finances</p></div>
+        <span className="mb-1 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-500">INR · Monthly</span>
+      </div>
       <div className="p-5 sm:p-6 rounded-3xl bg-[#10141f] border border-slate-800/80 space-y-5 relative overflow-hidden">
         <div className="flex justify-between items-center text-sm">
           <span className="text-slate-300">Total Liquid Unspent</span>
