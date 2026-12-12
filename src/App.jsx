@@ -138,7 +138,6 @@ export default function App() {
   const totalFlexibleBudget = Math.max(0, startingBalance - fixedObligations - totalInvestments - monthlySavingsTarget);
   const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
   const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const totalCcPayments = creditCardPayments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const currentMonthCcPayments = creditCardPayments.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const ccOutstandingByCard = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((result, item) => { const card = item.cardName || 'Other card'; result[card] = (result[card] || 0) + (Number(item.amount) || 0); return result; }, {});
   creditCardPayments.forEach(item => { const card = item.cardName || 'Other card'; ccOutstandingByCard[card] = Math.max(0, (ccOutstandingByCard[card] || 0) - (Number(item.amount) || 0)); });
