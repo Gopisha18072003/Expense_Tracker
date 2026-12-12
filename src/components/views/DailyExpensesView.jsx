@@ -14,8 +14,8 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
   const [date, setDate] = useState(getToday);
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [cardName, setCardName] = useState('');
-  const [paymentCard, setPaymentCard] = useState('');
-  const [paymentAmount, setPaymentAmount] = useState('');
+  const [newCardName, setNewCardName] = useState('');
+  const [paymentAmounts, setPaymentAmounts] = useState({});
   const [paymentDate, setPaymentDate] = useState(getToday);
 
   const handleSubmit = (event) => {
@@ -30,24 +30,24 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
       category,
       date,
       paymentMethod,
-      cardName: paymentMethod === 'CREDIT_CARD' ? cardName.trim() : '',
+      cardName: paymentMethod === 'CREDIT_CARD' ? (cardName === '__new__' || !cardName ? newCardName.trim() : cardName) : '',
     });
     setDescription('');
     setAmount('');
     setDate(getToday());
     setPaymentMethod('CASH');
     setCardName('');
+    setNewCardName('');
   };
 
   const sortedExpenses = [...expenses].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  const cardNames = Object.keys(ccOutstandingByCard).filter(name => ccOutstandingByCard[name] > 0);
-  const handlePaymentSubmit = (event) => {
-    event.preventDefault();
-    const amount = Number(paymentAmount);
-    if (!paymentCard || !Number.isFinite(amount) || amount <= 0) return;
-    onAddCreditCardPayment?.({ cardName: paymentCard, amount, date: paymentDate });
-    setPaymentAmount('');
-    setPaymentDate(getToday());
+  const cardNames = [...new Set([...Object.keys(ccOutstandingByCard), ...expenses.filter(item => item.paymentMethod === 'CREDIT_CARD').map(item => item.cardName).filter(Boolean)])].sort();
+  const outstandingCards = cardNames.filter(name => Number(ccOutstandingByCard[name]) > 0);
+  const submitCardPayment = (card) => {
+    const amount = Number(paymentAmounts[card]);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    onAddCreditCardPayment?.({ cardName: card, amount, date: paymentDate });
+    setPaymentAmounts(prev => ({ ...prev, [card]: '' }));
   };
 
   return (
@@ -108,8 +108,9 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
         </div>
         {paymentMethod === 'CREDIT_CARD' && (
           <div>
-            <label htmlFor="expense-card-name" className="text-[11px] text-slate-400 block mb-1">Credit card name</label>
-            <input id="expense-card-name" type="text" value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="e.g. HDFC Regalia" required className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
+            <label htmlFor="expense-card-name" className="text-[11px] text-slate-400 block mb-1">Credit card</label>
+            {cardNames.length > 0 && <select id="expense-card-name" value={cardName} onChange={(event) => setCardName(event.target.value)} className="w-full mb-2 bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white"><option value="">Select saved card</option>{cardNames.map(name => <option key={name} value={name}>{name}</option>)}<option value="__new__">+ Add a new card</option></select>}
+            {(cardNames.length === 0 || cardName === '__new__' || !cardName) && <input id="expense-card-name-new" type="text" value={newCardName} onChange={(event) => { setNewCardName(event.target.value); setCardName('__new__'); }} placeholder="Enter card name, e.g. HDFC Regalia" required className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />}
           </div>
         )}
         <div>
@@ -142,13 +143,18 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
           <div><h2 className="text-xs font-bold uppercase tracking-wider text-purple-300">Credit Card Outstanding</h2><p className="text-[10px] text-slate-500 mt-1">Purchases are counted as expenses when recorded.</p></div>
           <span className="text-lg font-extrabold text-purple-300">₹{Number(creditCardOutstanding).toLocaleString('en-IN')}</span>
         </div>
-        {cardNames.length > 0 && <div className="space-y-1.5">{cardNames.map(name => <div key={name} className="flex justify-between text-xs text-slate-300"><span>{name}</span><b>₹{Number(ccOutstandingByCard[name]).toLocaleString('en-IN')}</b></div>)}</div>}
-        {creditCardOutstanding > 0 && <form onSubmit={handlePaymentSubmit} className="pt-2 border-t border-slate-800 space-y-2">
-          <p className="text-[11px] font-semibold text-white">Record a card bill payment</p>
-          <select value={paymentCard} onChange={(event) => setPaymentCard(event.target.value)} required className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white"><option value="">Select card</option>{cardNames.map(name => <option key={name} value={name}>{name} · ₹{Number(ccOutstandingByCard[name]).toLocaleString('en-IN')}</option>)}</select>
-          <div className="grid grid-cols-2 gap-2"><input type="number" min="0.01" step="0.01" max={paymentCard ? ccOutstandingByCard[paymentCard] : undefined} value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} placeholder="Payment amount ₹" required className="min-w-0 bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white"/><input type="date" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required className="min-w-0 bg-[#090c15] border border-slate-800 rounded-xl px-2 py-2.5 text-xs text-white"/></div>
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-purple-500/20 text-purple-200 text-xs font-bold">Record card payment</button>
-        </form>}
+        {outstandingCards.length > 0 ? <div className="space-y-3">
+          {outstandingCards.map(name => (
+            <div key={name} className="p-3 rounded-2xl bg-[#090c15] border border-slate-800 space-y-2">
+              <div className="flex justify-between items-center gap-2"><span className="text-xs font-semibold text-white">{name}</span><b className="text-sm text-purple-300">₹{Number(ccOutstandingByCard[name]).toLocaleString('en-IN')}</b></div>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <input type="number" min="0.01" step="0.01" max={ccOutstandingByCard[name]} value={paymentAmounts[name] || ''} onChange={event => setPaymentAmounts(prev => ({...prev,[name]:event.target.value}))} placeholder="Payment amount ₹" aria-label={`Payment amount for ${name}`} className="min-w-0 bg-[#10141f] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white"/>
+                <button type="button" onClick={() => submitCardPayment(name)} className="px-3 rounded-xl bg-purple-500/20 text-purple-200 text-xs font-bold">Record payment</button>
+              </div>
+              <input type="date" value={paymentDate} onChange={event => setPaymentDate(event.target.value)} aria-label={`Payment date for ${name}`} className="w-full bg-[#10141f] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"/>
+            </div>
+          ))}
+        </div> : <p className="text-[11px] text-slate-500">No unpaid credit-card purchases. New credit-card expenses will appear here automatically; you do not need to enter them again.</p>}
         {creditCardPayments.length > 0 && <div className="pt-2 border-t border-slate-800"><p className="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Recent repayments</p>{creditCardPayments.slice(0,4).map(item => <div key={item.id} className="flex justify-between text-[11px] text-slate-400 py-1"><span>{item.date} · {item.cardName}</span><span className="text-emerald-300">− ₹{Number(item.amount).toLocaleString('en-IN')}</span></div>)}</div>}
       </section>
 
