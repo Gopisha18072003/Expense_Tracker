@@ -9,7 +9,7 @@ export default function TopHeader({ activeTab, profile, navigateToTab, handleBac
             <ArrowLeft size={18} />
           </button>
         ) : (
-          <div onClick={() => navigateToTab('profile')} className="relative cursor-pointer group">
+          <button type="button" onClick={() => navigateToTab('profile')} aria-label="Open profile" className="relative cursor-pointer group rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
             {profile.photo ? (
               <img src={profile.photo} alt={profile.name} className="w-10 h-10 rounded-full object-cover border-2 border-emerald-500/50" />
             ) : (
@@ -20,17 +20,17 @@ export default function TopHeader({ activeTab, profile, navigateToTab, handleBac
             <div className="absolute -bottom-1 -right-1 bg-emerald-500 rounded-full p-0.5 text-slate-950">
               <User size={10} />
             </div>
-          </div>
+          </button>
         )}
 
-        <div onClick={() => navigateToTab('profile')} className="cursor-pointer">
+        <button type="button" onClick={() => navigateToTab('profile')} className="cursor-pointer text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
           <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Personal Account</p>
           <h2 className="text-sm font-semibold text-white flex items-center gap-1.5">{profile.name}</h2>
-        </div>
+        </button>
       </div>
 
       <div className="flex items-center gap-2">
-        <button onClick={() => navigateToTab('settings')} className="p-2.5 rounded-full bg-[#131722] text-slate-300 hover:text-white">
+        <button type="button" onClick={() => navigateToTab('settings')} aria-label="Open settings" className="p-2.5 rounded-full bg-[#131722] text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
           <Settings size={17} />
         </button>
       </div>
