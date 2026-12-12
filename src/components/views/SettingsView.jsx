@@ -1,19 +1,34 @@
-export default function SettingsView({ tempKey, setTempKey, aiModel, setAiModel, setApiKey, saveSettings }) {
+export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAiModel, saveSettings }) {
   return (
     <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-4 animate-in fade-in duration-200">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-white">API Configuration</h3>
+      <h3 className="text-xs font-bold uppercase tracking-wider text-white">AI Backend Configuration</h3>
       <div>
-        <label className="text-xs text-slate-400 block mb-1">Gemini API Key</label>
-        <input type="password" placeholder="AIzaSy..." value={tempKey} onChange={(e) => setTempKey(e.target.value)} className="w-full bg-[#090c15] border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <label className="text-xs text-slate-400 block mb-1">Backend API URL</label>
+        <input
+          type="url"
+          placeholder="Leave blank for local development"
+          value={apiBaseUrl}
+          onChange={(e) => setApiBaseUrl(e.target.value)}
+          className="w-full bg-[#090c15] border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+        />
+        <p className="text-[10px] text-slate-500 mt-2 leading-relaxed">
+          Leave this blank while using the Vite development server. For a deployed Android app, enter your hosted backend URL (for example, https://your-api.example.com).
+        </p>
       </div>
       <div>
-        <label className="text-xs text-slate-400 block mb-1">Model</label>
+        <label className="text-xs text-slate-400 block mb-1">Gemini model</label>
         <select value={aiModel} onChange={(e) => setAiModel(e.target.value)} className="w-full bg-[#090c15] border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none">
-          <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended)</option>
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Faster / Lightweight)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash (Recommended)</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Faster / Lightweight)</option>
         </select>
       </div>
-      <button onClick={saveSettings} className="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-bold text-xs">Save Configuration</button>
+      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+        <p className="text-[11px] text-emerald-300 font-semibold">Your Gemini key is now server-side</p>
+        <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
+          The app no longer asks for or stores your Gemini API key. Configure GEMINI_API_KEY in your backend host's environment variables instead.
+        </p>
+      </div>
+      <button onClick={saveSettings} className="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-bold text-xs">Save Backend Settings</button>
     </div>
   );
 }
