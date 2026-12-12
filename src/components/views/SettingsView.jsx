@@ -1,4 +1,4 @@
-export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAiModel, saveSettings }) {
+export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAiModel, saveSettings, testBackendConnection, backendStatus, isCheckingBackend }) {
   return (
     <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-4 animate-in fade-in duration-200">
       <h3 className="text-xs font-bold uppercase tracking-wider text-white">AI Backend Configuration</h3>
@@ -29,6 +29,10 @@ export default function SettingsView({ apiBaseUrl, setApiBaseUrl, aiModel, setAi
         </p>
       </div>
       <button onClick={saveSettings} className="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-bold text-xs">Save Backend Settings</button>
+      <button onClick={testBackendConnection} disabled={isCheckingBackend} className="w-full py-3 rounded-2xl bg-slate-800 text-white font-bold text-xs disabled:opacity-50">
+        {isCheckingBackend ? 'Testing connection…' : 'Test Backend Connection'}
+      </button>
+      {backendStatus && <p role="status" className="text-[10px] text-slate-300 leading-relaxed break-words">{backendStatus}</p>}
     </div>
   );
 }
