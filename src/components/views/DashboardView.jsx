@@ -30,13 +30,14 @@ export default function DashboardView({
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[10px]">+1.2%</div>
         </div>
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-extrabold text-white tracking-tight">₹</span>
+          <span className="shrink-0 text-white font-extrabold tracking-tight" style={{ fontSize: "3.75rem", lineHeight: 1 }}>₹</span>
           <input
             type="number"
             aria-label="Total Liquid Unspent"
             value={remainingCashInPocket}
             onChange={(e) => updateStartingBalanceFromLiquid(parseFloat(e.target.value) || 0)}
-            className="w-full min-w-0 bg-transparent text-6xl leading-none font-extrabold text-white tracking-tight focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+            className="w-full min-w-0 bg-transparent !text-[3.75rem] leading-none font-extrabold text-white tracking-tight focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+            style={{ fontSize: "3.75rem", lineHeight: 1 }}
           />
         </div>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
