@@ -85,6 +85,7 @@ function safeNumber(value) {
 }
 
 function safeContext(context = {}) {
+  if (!context || typeof context !== 'object' || Array.isArray(context)) context = {};
   const categories = {};
   for (const key of ALLOWED_CATEGORIES) {
     const value = context.categories?.[key] || {};
@@ -150,7 +151,9 @@ async function callGemini(model, contents, systemInstruction, maxOutputTokens) {
     const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
     if (!text) throw Object.assign(new Error('Gemini returned an empty response.'), { status: 502 });
     try {
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected a JSON object');
+      return parsed;
     } catch {
       throw Object.assign(new Error('Gemini returned an invalid structured response.'), { status: 502 });
     }
@@ -182,6 +185,9 @@ const server = http.createServer(async (req, res) => {
 
   try {
     const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return sendJson(res, 400, { error: 'Request body must be a JSON object.' });
+    }
     const model = ALLOWED_MODELS.has(body.model) ? body.model : DEFAULT_MODEL;
     const context = safeContext(body.context);
 
