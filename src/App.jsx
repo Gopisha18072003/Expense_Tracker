@@ -9,6 +9,7 @@ import ProfileView from './components/views/ProfileView';
 import ChatView from './components/views/ChatView';
 import SettingsView from './components/views/SettingsView';
 import InvestmentModal from './components/modals/InvestmentModal';
+import { calculateFinancialSummary, recalculateCategorySpending } from './utils/financeCalculations';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const SUPPORTED_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
@@ -138,43 +139,16 @@ export default function App() {
   // Clear queue data saved by older versions; this app no longer reads or captures SMS.
   useEffect(() => { localStorage.removeItem('app_sms_queue'); }, []);
 
-  // Derived Totals
-  const totalInvestments = investments.reduce((acc, curr) => acc + (parseFloat(curr.target) || 0), 0);
-  const totalSavingsDeposited = savingsDeposits.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const localCurrentDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const currentMonth = localCurrentDate.slice(0, 7);
-  const currentMonthSavings = savingsDeposits.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const totalFlexibleBudget = Math.max(0, startingBalance - fixedObligations - totalInvestments - monthlySavingsTarget);
-  const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
-  const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const currentMonthCcPayments = creditCardPayments.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  // Calculate unpaid card transactions from the source records every render.
-  // Normalize card names so purchases and repayments always reconcile to the same card.
-  const normalizeCardName = (value) => String(value || 'Other card').trim().toLowerCase() || 'other card';
-  const cardDisplayNames = {};
-  const cardPurchases = dailyExpenses.reduce((totals, item) => {
-    if (item.paymentMethod !== 'CREDIT_CARD') return totals;
-    const key = normalizeCardName(item.cardName);
-    cardDisplayNames[key] = String(item.cardName || 'Other card').trim() || 'Other card';
-    totals[key] = (totals[key] || 0) + Math.max(0, Number(item.amount) || 0);
-    return totals;
-  }, {});
-  const cardRepayments = creditCardPayments.reduce((totals, item) => {
-    const key = normalizeCardName(item.cardName);
-    cardDisplayNames[key] = cardDisplayNames[key] || String(item.cardName || 'Other card').trim() || 'Other card';
-    totals[key] = (totals[key] || 0) + Math.max(0, Number(item.amount) || 0);
-    return totals;
-  }, {});
-  const ccOutstandingByCard = Object.fromEntries(
-    Object.keys(cardPurchases).map(key => [
-      cardDisplayNames[key],
-      Math.max(0, cardPurchases[key] - (cardRepayments[key] || 0)),
-    ])
-  );
-  const creditCardOutstanding = Object.values(ccOutstandingByCard).reduce((sum, amount) => sum + amount, 0);
-  const cashPaidLivingExpenses = Math.max(0, totalLivingSpent - totalCcPurchases);
-  const remainingBudget = totalFlexibleBudget - totalLivingSpent;
-  const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - currentMonthSavings - cashPaidLivingExpenses - currentMonthCcPayments;
+  // All dashboard, analytics, and AI-facing financial totals come from one calculation layer.
+  const {
+    currentMonth, totalInvestments, totalSavingsDeposited, currentMonthSavings,
+    totalFlexibleBudget, totalLivingSpent, totalCcPurchases, currentMonthCcPayments,
+    ccOutstandingByCard, creditCardOutstanding, cashPaidLivingExpenses,
+    remainingBudget, remainingCashInPocket,
+  } = calculateFinancialSummary({
+    investments, savingsDeposits, startingBalance, fixedObligations,
+    monthlySavingsTarget, categories, dailyExpenses, creditCardPayments,
+  });
   const updateStartingBalanceFromPool = (pool) => { setStartingBalance(pool + fixedObligations + totalInvestments + monthlySavingsTarget); };
   const updateStartingBalanceFromLiquid = (liquid) => { setStartingBalance(Math.max(0, liquid + fixedObligations + totalInvestments + currentMonthSavings + cashPaidLivingExpenses + currentMonthCcPayments)); };
 
@@ -208,23 +182,30 @@ export default function App() {
     setCreditCardPayments(prev => [{ id: `cc_payment_${Date.now()}`, amount, cardName: cardName.slice(0, 50), date: payment.date || new Date().toISOString().slice(0, 10) }, ...prev]);
   };
 
+  const handleUpdateDailyExpense = (expense) => {
+    const amount = Number(expense?.amount);
+    if (!expense?.id || !categories[expense.category] || !Number.isFinite(amount) || amount <= 0 || !expense.description?.trim() || !expense.date) return;
+    const existing = dailyExpenses.find(item => item.id === expense.id);
+    if (!existing) return;
+
+    const normalizedExpense = {
+      ...existing,
+      ...expense,
+      description: expense.description.trim(),
+      amount,
+      paymentMethod: expense.paymentMethod === 'CREDIT_CARD' ? 'CREDIT_CARD' : 'CASH',
+      cardName: expense.paymentMethod === 'CREDIT_CARD' ? String(expense.cardName || 'Other card').trim().slice(0, 50) : '',
+    };
+    const nextExpenses = dailyExpenses.map(item => item.id === expense.id ? normalizedExpense : item);
+    setDailyExpenses(nextExpenses);
+    setCategories(prev => recalculateCategorySpending(prev, nextExpenses, [existing.category, normalizedExpense.category]));
+  };
+
   const handleDeleteDailyExpense = (expense) => {
     if (!expense?.id || !dailyExpenses.some(item => item.id === expense.id)) return;
-
     const remainingExpenses = dailyExpenses.filter(item => item.id !== expense.id);
     setDailyExpenses(remainingExpenses);
-    setCategories(prev => {
-      const category = prev[expense.category];
-      if (!category) return prev;
-      const trackedExpenses = remainingExpenses
-        .filter(item => item.category === expense.category)
-        .reduce((total, item) => total + (Number(item.amount) || 0), 0);
-      const manualSpent = Math.max(0, Number(category.manualSpent) || 0);
-      return {
-        ...prev,
-        [expense.category]: { ...category, manualSpent, spent: manualSpent + trackedExpenses },
-      };
-    });
+    setCategories(prev => recalculateCategorySpending(prev, remainingExpenses, [expense.category]));
   };
 
   const updateCategorySpent = (categoryKey, requestedAmount) => {
@@ -900,7 +881,7 @@ const ccSpendsByBank = transactions
           )}
 
           {activeTab === 'expenses' && (
-            <DailyExpensesView categories={categories} expenses={dailyExpenses} onAddExpense={handleAddDailyExpense} onDeleteExpense={handleDeleteDailyExpense}
+            <DailyExpensesView categories={categories} expenses={dailyExpenses} onAddExpense={handleAddDailyExpense} onUpdateExpense={handleUpdateDailyExpense} onDeleteExpense={handleDeleteDailyExpense}
               creditCardOutstanding={creditCardOutstanding} ccOutstandingByCard={ccOutstandingByCard} creditCardPayments={creditCardPayments} onAddCreditCardPayment={handleAddCreditCardPayment} />
           )}
           {activeTab === 'savings' && (
