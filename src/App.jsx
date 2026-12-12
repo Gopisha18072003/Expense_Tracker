@@ -609,7 +609,7 @@ const ccSpendsByBank = transactions
     if (action.type === 'ADD_INVESTMENT') stillValid = typeof action.name === 'string' && action.name.trim().length > 0
       && Number.isFinite(amount) && amount >= 0;
     if (action.type === 'UPDATE_INVESTMENT') stillValid = investmentExists(action.id)
-      && (action.name === undefined || typeof action.name === 'string')
+      && (action.name === undefined || (typeof action.name === 'string' && action.name.trim().length > 0))
       && (action.description === undefined || typeof action.description === 'string')
       && (action.amount === undefined || (Number.isFinite(amount) && amount >= 0));
     if (action.type === 'DELETE_INVESTMENT') stillValid = investmentExists(action.id);
