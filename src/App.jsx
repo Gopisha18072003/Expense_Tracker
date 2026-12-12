@@ -139,14 +139,15 @@ export default function App() {
   const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
   const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const totalCcPayments = creditCardPayments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const currentMonthCcPayments = creditCardPayments.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const creditCardOutstanding = Math.max(0, totalCcPurchases - totalCcPayments);
   const ccOutstandingByCard = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((result, item) => { const card = item.cardName || 'Other card'; result[card] = (result[card] || 0) + (Number(item.amount) || 0); return result; }, {});
   creditCardPayments.forEach(item => { const card = item.cardName || 'Other card'; ccOutstandingByCard[card] = Math.max(0, (ccOutstandingByCard[card] || 0) - (Number(item.amount) || 0)); });
   const cashPaidLivingExpenses = Math.max(0, totalLivingSpent - totalCcPurchases);
   const remainingBudget = totalFlexibleBudget - totalLivingSpent;
-  const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - currentMonthSavings - cashPaidLivingExpenses - totalCcPayments;
+  const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - currentMonthSavings - cashPaidLivingExpenses - currentMonthCcPayments;
   const updateStartingBalanceFromPool = (pool) => { setStartingBalance(pool + fixedObligations + totalInvestments + monthlySavingsTarget); };
-  const updateStartingBalanceFromLiquid = (liquid) => { setStartingBalance(Math.max(0, liquid + fixedObligations + totalInvestments + currentMonthSavings + cashPaidLivingExpenses + totalCcPayments)); };
+  const updateStartingBalanceFromLiquid = (liquid) => { setStartingBalance(Math.max(0, liquid + fixedObligations + totalInvestments + currentMonthSavings + cashPaidLivingExpenses + currentMonthCcPayments)); };
 
   const handleAddDailyExpense = (expense) => {
     const amount = Number(expense?.amount);
