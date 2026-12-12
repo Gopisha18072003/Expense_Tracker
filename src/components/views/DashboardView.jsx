@@ -21,6 +21,10 @@ export default function DashboardView({
   updateStartingBalanceFromLiquid,
   totalCcSpentAllBanks,
   ccSpendsByBank,
+  creditCardOutstanding = 0,
+  ccOutstandingByCard = {},
+  monthlySavingsTarget = 0,
+  totalSavingsDeposited = 0,
   filteredTransactions,
 }) {
   return (
@@ -72,6 +76,28 @@ export default function DashboardView({
           </div>
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-3 rounded-2xl bg-[#10141f] border border-purple-500/20">
+          <div className="flex items-center gap-1.5 text-purple-300"><CreditCard size={14}/><span className="text-[10px] font-bold uppercase">Card Due</span></div>
+          <p className="text-lg font-extrabold text-white mt-1">₹{Number(creditCardOutstanding).toLocaleString('en-IN')}</p>
+          <p className="text-[9px] text-slate-500 mt-1">Unpaid card purchases</p>
+        </div>
+        <div className="p-3 rounded-2xl bg-[#10141f] border border-teal-500/20">
+          <div className="flex items-center gap-1.5 text-teal-300"><PiggyBank size={14}/><span className="text-[10px] font-bold uppercase">Savings</span></div>
+          <p className="text-lg font-extrabold text-white mt-1">₹{Number(totalSavingsDeposited).toLocaleString('en-IN')}</p>
+          <p className="text-[9px] text-slate-500 mt-1">Target ₹{Number(monthlySavingsTarget).toLocaleString('en-IN')} / month</p>
+        </div>
+      </div>
+      {Object.keys(ccOutstandingByCard).some(name => Number(ccOutstandingByCard[name]) > 0) && (
+        <div className="p-4 rounded-3xl bg-[#10141f] border border-purple-500/20 space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">Outstanding by credit card</h3>
+          {Object.entries(ccOutstandingByCard).filter(([, amount]) => Number(amount) > 0).map(([name, amount]) => (
+            <div key={name} className="flex justify-between text-xs text-slate-300"><span>{name}</span><b>₹{Number(amount).toLocaleString('en-IN')}</b></div>
+          ))}
+          <p className="text-[10px] text-slate-500">Record repayments in Expenses. A repayment reduces this due and your cash balance, not your spending budget a second time.</p>
+        </div>
+      )}
 
       {Object.keys(ccSpendsByBank).length > 0 && (
         <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-3">
