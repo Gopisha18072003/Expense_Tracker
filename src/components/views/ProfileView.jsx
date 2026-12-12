@@ -59,12 +59,12 @@ export default function ProfileView({
       </div>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3 px-1">
+        <div className="monthly-summary-heading flex flex-col items-stretch gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2 text-emerald-300"><CalendarDays size={17} /><h2 className="text-sm font-bold uppercase tracking-wider text-white">Monthly Summary</h2></div>
             <p className="text-xs text-slate-500 mt-1">Review recorded and manually adjusted spending</p>
           </div>
-          <input type="month" aria-label="Select summary month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} className="min-w-0 w-[142px] bg-[#10141f] border border-slate-700 rounded-xl px-2 py-2 text-xs text-white" />
+          <input type="month" aria-label="Select summary month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} className="monthly-summary-month-input w-full sm:w-[180px] min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800" />
         </div>
 
         <div className="p-5 rounded-3xl bg-[#10141f] border border-emerald-500/20 space-y-2">
