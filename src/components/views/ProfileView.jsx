@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Camera, Download, FileSpreadsheet, FileText, CalendarDays, TrendingDown, PiggyBank, CreditCard, Wallet } from 'lucide-react';
+import { Camera, FileSpreadsheet, FileText, CalendarDays, TrendingDown, PiggyBank, CreditCard, Wallet } from 'lucide-react';
 
 const money = value => `₹${(Number(value) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
