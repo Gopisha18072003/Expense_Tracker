@@ -193,7 +193,7 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
 
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Expenses</h2>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Transactions</h2>
           <span className="text-[10px] text-slate-500">{expenses.length} entries</span>
         </div>
         <div className="p-3 rounded-2xl bg-[#10141f] border border-slate-800 space-y-2.5">
@@ -236,7 +236,7 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
                 <button type="button" onClick={() => startEditing(expense)} aria-label={`Edit ${expense.description}`} className="p-1.5 text-slate-500 hover:text-emerald-300 transition"><Pencil size={15}/></button>
                 <button
                   type="button"
-                  onClick={() => onDeleteExpense(expense)}
+                  onClick={() => { if (window.confirm(`Delete “${expense.description}” (${`₹${Number(expense.amount).toLocaleString('en-IN')}`})?`)) onDeleteExpense(expense); }}
                   aria-label={`Delete ${expense.description}`}
                   className="p-1.5 text-slate-500 hover:text-rose-400 transition"
                 >
