@@ -1,6 +1,16 @@
 import { AlertTriangle, PiggyBank, Sparkles } from 'lucide-react';
 
 export default function AnalyticsView({ categories, totalLivingSpent, aiAuditReport, isGeneratingAudit, generateAiSpendingAudit }) {
+  const categoryEntries = Object.entries(categories || {});
+  const chartTotal = categoryEntries.reduce((total, [, category]) => total + Math.max(0, Number(category.spent) || 0), 0);
+  let chartProgress = 0;
+  const chartSegments = categoryEntries.map(([, category]) => {
+    const share = chartTotal > 0 ? Math.max(0, Number(category.spent) || 0) / chartTotal * 100 : 0;
+    const start = chartProgress;
+    chartProgress += share;
+    return `${category.color || '#64748b'} ${start}% ${chartProgress}%`;
+  }).join(', ');
+
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
       <div className="relative p-5 rounded-3xl bg-gradient-to-br from-[#121829] via-[#0f1422] to-[#090d16] border border-emerald-500/30 overflow-hidden shadow-2xl">
@@ -28,14 +38,15 @@ export default function AnalyticsView({ categories, totalLivingSpent, aiAuditRep
       <div className="p-5 rounded-3xl bg-[#10141f] border border-slate-800 space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Category Proportions</h4>
         <div className="flex items-center justify-around py-2">
-          <div className="relative w-28 h-28 flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#161c2b" strokeWidth="4" />
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" strokeWidth="4" strokeDasharray={`${totalLivingSpent > 0 ? (categories.groceries.spent / totalLivingSpent) * 88 : 0} 88`} strokeLinecap="round" />
-            </svg>
-            <div className="absolute text-center">
+          <div
+            className="relative w-28 h-28 rounded-full flex items-center justify-center"
+            style={{ background: chartTotal > 0 ? `conic-gradient(${chartSegments})` : '#161c2b' }}
+            role="img"
+            aria-label="Expense distribution across all categories"
+          >
+            <div className="w-[4.5rem] h-[4.5rem] rounded-full bg-[#10141f] flex flex-col items-center justify-center text-center">
               <span className="text-xs font-extrabold text-white">₹{totalLivingSpent}</span>
-              <span className="block text-[8px] text-slate-400">Total Spent</span>
+              <span className="text-[8px] text-slate-400">Total Spent</span>
             </div>
           </div>
           <div className="space-y-1.5 text-[11px]">
