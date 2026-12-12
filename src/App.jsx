@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import TopHeader from './components/TopHeader';
 import BottomNav from './components/BottomNav';
 import DashboardView from './components/views/DashboardView';
@@ -59,7 +59,7 @@ export default function App() {
 
   // 3. Transactions with Payment Method & Bank
   const [paymentFilter, setPaymentFilter] = useState('ALL'); // 'ALL' | 'UPI' | 'CC'
-  const [transactions, setTransactions] = useState(() => {
+  const [transactions] = useState(() => {
     const saved = localStorage.getItem('app_transactions');
     return saved ? JSON.parse(saved) : [];
   });
@@ -141,8 +141,8 @@ export default function App() {
 
   // All dashboard, analytics, and AI-facing financial totals come from one calculation layer.
   const {
-    currentMonth, totalInvestments, totalSavingsDeposited, currentMonthSavings,
-    totalFlexibleBudget, totalLivingSpent, totalCcPurchases, currentMonthCcPayments,
+    totalInvestments, totalSavingsDeposited, currentMonthSavings,
+    totalFlexibleBudget, totalLivingSpent, currentMonthCcPayments,
     ccOutstandingByCard, creditCardOutstanding, cashPaidLivingExpenses,
     remainingBudget, remainingCashInPocket,
   } = calculateFinancialSummary({
@@ -253,7 +253,7 @@ const ccSpendsByBank = transactions
     setActiveTab(tab);
   };
 
-  const handleBackAction = () => {
+  const handleBackAction = useCallback(() => {
     if (editingInvestment) {
       setEditingInvestment(null);
       return;
@@ -275,13 +275,13 @@ const ccSpendsByBank = transactions
     if (now - lastBackPressRef.current < 2000) {
       try {
         import('@capacitor/app').then(({ App: CapApp }) => CapApp.exitApp());
-      } catch (e) { console.log('Exit'); }
+      } catch { console.log('Exit'); }
     } else {
       lastBackPressRef.current = now;
       setExitToast(true);
       setTimeout(() => setExitToast(false), 2000);
     }
-  };
+  }, [activeTab, editingInvestment, navHistory]);
 
   useEffect(() => {
     let capListenerHandle = null;
@@ -289,7 +289,7 @@ const ccSpendsByBank = transactions
       try {
         const { App: CapApp } = await import('@capacitor/app');
         capListenerHandle = await CapApp.addListener('backButton', handleBackAction);
-      } catch (e) {
+      } catch {
         const popHandler = (ev) => {
           ev.preventDefault();
           handleBackAction();
@@ -302,7 +302,7 @@ const ccSpendsByBank = transactions
     };
     setupBack();
     return () => { if (capListenerHandle?.remove) capListenerHandle.remove(); };
-  }, [activeTab, editingInvestment, navHistory]);
+  }, [handleBackAction]);
 
   // Photo Upload Handler
   const handlePhotoUpload = (e) => {
@@ -346,7 +346,8 @@ const ccSpendsByBank = transactions
 
     if (editingInvestment.isNew) {
       // Append only on clicking 'Save Changes'
-      const { isNew, ...newPlan } = editingInvestment;
+      const newPlan = { ...editingInvestment };
+      delete newPlan.isNew;
       setInvestments(prev => [...prev, newPlan]);
     } else {
       // Update existing item
@@ -848,7 +849,6 @@ const ccSpendsByBank = transactions
               setEditingInvestment={setEditingInvestment}
               paymentFilter={paymentFilter}
               setPaymentFilter={setPaymentFilter}
-              transactions={transactions}
               handleAddInvestment={handleAddInvestment}
               handleRemoveInvestment={handleRemoveInvestment}
               totalInvestments={totalInvestments}
@@ -860,12 +860,9 @@ const ccSpendsByBank = transactions
               updateStartingBalanceFromLiquid={updateStartingBalanceFromLiquid}
               totalCcSpentAllBanks={totalCcSpentAllBanks}
               ccSpendsByBank={ccSpendsByBank}
-               creditCardOutstanding={creditCardOutstanding}
-               ccOutstandingByCard={ccOutstandingByCard}
-               creditCardPayments={creditCardPayments}
-               navigateToTab={navigateToTab}
-               monthlySavingsTarget={monthlySavingsTarget}
-               totalSavingsDeposited={totalSavingsDeposited}
+              creditCardOutstanding={creditCardOutstanding}
+              monthlySavingsTarget={monthlySavingsTarget}
+              totalSavingsDeposited={totalSavingsDeposited}
               filteredTransactions={filteredTransactions}
             />
           )}

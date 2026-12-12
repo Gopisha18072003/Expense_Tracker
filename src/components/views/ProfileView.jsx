@@ -11,18 +11,6 @@ export default function ProfileView({
   const currentMonth = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
 
-  const availableMonths = useMemo(() => {
-    const months = new Set([currentMonth]);
-    [...dailyExpenses, ...savingsDeposits, ...creditCardPayments].forEach(item => {
-      const month = String(item.date || '').slice(0, 7);
-      if (/^\d{4}-\d{2}$/.test(month)) months.add(month);
-    });
-    Object.keys(monthlyManualSpending).forEach(month => {
-      if (/^\d{4}-\d{2}$/.test(month)) months.add(month);
-    });
-    return [...months].sort().reverse();
-  }, [currentMonth, dailyExpenses, savingsDeposits, creditCardPayments, monthlyManualSpending]);
-
   const summary = useMemo(() => {
     const expenses = dailyExpenses.filter(item => String(item.date || '').startsWith(selectedMonth));
     const manualByCategory = monthlyManualSpending[selectedMonth] || {};
