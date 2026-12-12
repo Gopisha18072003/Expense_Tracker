@@ -23,6 +23,8 @@ export default function DashboardView({
   ccSpendsByBank,
   creditCardOutstanding = 0,
   ccOutstandingByCard = {},
+  creditCardPayments = [],
+  navigateToTab,
   monthlySavingsTarget = 0,
   totalSavingsDeposited = 0,
   filteredTransactions,
@@ -90,15 +92,14 @@ export default function DashboardView({
           <p className="text-[9px] text-slate-500 mt-1">Target ₹{Number(monthlySavingsTarget).toLocaleString('en-IN')} / month</p>
         </div>
       </div>
-      {Object.keys(ccOutstandingByCard).some(name => Number(ccOutstandingByCard[name]) > 0) && (
-        <div className="p-4 rounded-3xl bg-[#10141f] border border-purple-500/20 space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">Outstanding by credit card</h3>
-          {Object.entries(ccOutstandingByCard).filter(([, amount]) => Number(amount) > 0).map(([name, amount]) => (
-            <div key={name} className="flex justify-between text-xs text-slate-300"><span>{name}</span><b>₹{Number(amount).toLocaleString('en-IN')}</b></div>
-          ))}
-          <p className="text-[10px] text-slate-500">Record repayments in Expenses. A repayment reduces this due and your cash balance, not your spending budget a second time.</p>
-        </div>
-      )}
+      <div className="p-4 rounded-3xl bg-[#10141f] border border-purple-500/20 space-y-3">
+        <div className="flex justify-between items-center gap-2"><h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">Credit card balances</h3><button type="button" onClick={() => navigateToTab?.('expenses')} className="text-[10px] font-bold text-purple-200 bg-purple-500/15 px-3 py-2 rounded-xl">Manage / Pay cards</button></div>
+        {Object.entries(ccOutstandingByCard).filter(([, amount]) => Number(amount) > 0).length > 0 ? Object.entries(ccOutstandingByCard).filter(([, amount]) => Number(amount) > 0).map(([name, amount]) => (
+          <div key={name} className="flex justify-between text-xs text-slate-300"><span>{name}</span><b>₹{Number(amount).toLocaleString('en-IN')}</b></div>
+        )) : <p className="text-[11px] text-slate-500">No unpaid card purchases. New credit-card expenses are added here automatically.</p>}
+        <p className="text-[10px] text-slate-500">When you record a repayment in Expenses, Card Due and the available cash figure update automatically. The repayment is not counted as another expense.</p>
+        {creditCardPayments.length > 0 && <div className="pt-2 border-t border-slate-800 space-y-1.5"><p className="text-[10px] uppercase tracking-wider text-slate-500">Recent card repayments</p>{creditCardPayments.slice(0,3).map(payment => <div key={payment.id} className="flex justify-between gap-2 text-[10px] text-slate-400"><span>{payment.date} · {payment.cardName}</span><b className="text-emerald-300">− ₹{Number(payment.amount).toLocaleString('en-IN')}</b></div>)}</div>}
+      </div>
 
       {Object.keys(ccSpendsByBank).length > 0 && (
         <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-3">
