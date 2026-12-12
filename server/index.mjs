@@ -269,7 +269,7 @@ Use {type:"REPLY"} for questions, unclear requests, missing identifiers/details,
           break;
         case 'UPDATE_INVESTMENT':
           valid = context.investments.some(item => item.id && item.id === action.id)
-            && (action.name === undefined || typeof action.name === 'string')
+            && (action.name === undefined || (typeof action.name === 'string' && action.name.trim().length > 0))
             && (action.description === undefined || typeof action.description === 'string')
             && (action.amount === undefined || validAmount)
             && (action.name !== undefined || action.description !== undefined || action.amount !== undefined);
