@@ -36,7 +36,7 @@ export default function DashboardView({
             aria-label="Total Liquid Unspent"
             value={remainingCashInPocket}
             onChange={(e) => updateStartingBalanceFromLiquid(parseFloat(e.target.value) || 0)}
-            className="w-full min-w-0 bg-transparent text-3xl font-extrabold text-white tracking-tight focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+            className="w-full min-w-0 bg-transparent text-6xl leading-none font-extrabold text-white tracking-tight focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
           />
         </div>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">

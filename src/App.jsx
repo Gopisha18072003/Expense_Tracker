@@ -3,6 +3,7 @@ import TopHeader from './components/TopHeader';
 import BottomNav from './components/BottomNav';
 import DashboardView from './components/views/DashboardView';
 import AnalyticsView from './components/views/AnalyticsView';
+import DailyExpensesView from './components/views/DailyExpensesView';
 import ProfileView from './components/views/ProfileView';
 import ChatView from './components/views/ChatView';
 import SettingsView from './components/views/SettingsView';
@@ -50,6 +51,10 @@ export default function App() {
     const saved = localStorage.getItem('app_transactions');
     return saved ? JSON.parse(saved) : [];
   });
+  const [dailyExpenses, setDailyExpenses] = useState(() => {
+    const saved = localStorage.getItem('app_daily_expenses');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   // Living Expense Categories
   const [categories, setCategories] = useState(() => {
@@ -83,6 +88,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
+  useEffect(() => { localStorage.setItem('app_daily_expenses', JSON.stringify(dailyExpenses)); }, [dailyExpenses]);
   // Clear queue data saved by older versions; this app no longer reads or captures SMS.
   useEffect(() => { localStorage.removeItem('app_sms_queue'); }, []);
 
@@ -98,6 +104,28 @@ export default function App() {
 
   const updateStartingBalanceFromLiquid = (liquid) => {
     updateStartingBalanceFromPool(Math.max(0, liquid + totalLivingSpent));
+  };
+
+  const handleAddDailyExpense = (expense) => {
+    setDailyExpenses(prev => [expense, ...prev]);
+    setCategories(prev => ({
+      ...prev,
+      [expense.category]: {
+        ...prev[expense.category],
+        spent: (parseFloat(prev[expense.category].spent) || 0) + expense.amount,
+      },
+    }));
+  };
+
+  const handleDeleteDailyExpense = (expense) => {
+    setDailyExpenses(prev => prev.filter(item => item.id !== expense.id));
+    setCategories(prev => ({
+      ...prev,
+      [expense.category]: {
+        ...prev[expense.category],
+        spent: Math.max(0, (parseFloat(prev[expense.category].spent) || 0) - expense.amount),
+      },
+    }));
   };
 
 const ccSpendsByBank = transactions
@@ -485,6 +513,15 @@ Respond ONLY in valid JSON:
               aiAuditReport={aiAuditReport}
               isGeneratingAudit={isGeneratingAudit}
               generateAiSpendingAudit={generateAiSpendingAudit}
+            />
+          )}
+
+          {activeTab === 'expenses' && (
+            <DailyExpensesView
+              categories={categories}
+              expenses={dailyExpenses}
+              onAddExpense={handleAddDailyExpense}
+              onDeleteExpense={handleDeleteDailyExpense}
             />
           )}
 
