@@ -82,7 +82,7 @@ export default function DailyExpensesView({ categories, expenses, onAddExpense, 
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
+    <div data-screen="expenses" className="space-y-5 pb-8 animate-in fade-in duration-200">
       <div>
         <h1 className="text-lg font-bold text-white">Transaction Management</h1>
         <p className="text-xs text-slate-400 mt-1">Add, edit, search, filter, and manage your expenses.</p>
