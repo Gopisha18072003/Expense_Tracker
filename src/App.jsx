@@ -139,9 +139,30 @@ export default function App() {
   const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
   const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const currentMonthCcPayments = creditCardPayments.filter(item => String(item.date || '').startsWith(currentMonth)).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const ccOutstandingByCard = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((result, item) => { const card = item.cardName || 'Other card'; result[card] = (result[card] || 0) + (Number(item.amount) || 0); return result; }, {});
-  creditCardPayments.forEach(item => { const card = item.cardName || 'Other card'; ccOutstandingByCard[card] = Math.max(0, (ccOutstandingByCard[card] || 0) - (Number(item.amount) || 0)); });
-  const creditCardOutstanding = Object.values(ccOutstandingByCard).reduce((sum, amount) => sum + Number(amount || 0), 0);
+  // Calculate unpaid card transactions from the source records every render.
+  // Normalize card names so purchases and repayments always reconcile to the same card.
+  const normalizeCardName = (value) => String(value || 'Other card').trim().toLowerCase() || 'other card';
+  const cardDisplayNames = {};
+  const cardPurchases = dailyExpenses.reduce((totals, item) => {
+    if (item.paymentMethod !== 'CREDIT_CARD') return totals;
+    const key = normalizeCardName(item.cardName);
+    cardDisplayNames[key] = String(item.cardName || 'Other card').trim() || 'Other card';
+    totals[key] = (totals[key] || 0) + Math.max(0, Number(item.amount) || 0);
+    return totals;
+  }, {});
+  const cardRepayments = creditCardPayments.reduce((totals, item) => {
+    const key = normalizeCardName(item.cardName);
+    cardDisplayNames[key] = cardDisplayNames[key] || String(item.cardName || 'Other card').trim() || 'Other card';
+    totals[key] = (totals[key] || 0) + Math.max(0, Number(item.amount) || 0);
+    return totals;
+  }, {});
+  const ccOutstandingByCard = Object.fromEntries(
+    Object.keys(cardPurchases).map(key => [
+      cardDisplayNames[key],
+      Math.max(0, cardPurchases[key] - (cardRepayments[key] || 0)),
+    ])
+  );
+  const creditCardOutstanding = Object.values(ccOutstandingByCard).reduce((sum, amount) => sum + amount, 0);
   const cashPaidLivingExpenses = Math.max(0, totalLivingSpent - totalCcPurchases);
   const remainingBudget = totalFlexibleBudget - totalLivingSpent;
   const remainingCashInPocket = startingBalance - fixedObligations - totalInvestments - currentMonthSavings - cashPaidLivingExpenses - currentMonthCcPayments;
