@@ -30,10 +30,10 @@ export default function DashboardView({
   filteredTransactions,
 }) {
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
-      <div className="p-5 rounded-[28px] bg-[#10141f] border border-slate-800/80 space-y-3 relative overflow-hidden">
-        <div className="flex justify-between items-center text-xs">
-          <span className="text-slate-400">Total Liquid Unspent</span>
+    <div className="space-y-6 pb-8 animate-in fade-in duration-200">
+      <div className="p-5 sm:p-6 rounded-3xl bg-[#10141f] border border-slate-800/80 space-y-5 relative overflow-hidden">
+        <div className="flex justify-between items-center text-sm">
+          <span className="text-slate-300">Total Liquid Unspent</span>
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[10px]">+1.2%</div>
         </div>
         <div className="flex items-baseline gap-1">
@@ -47,11 +47,11 @@ export default function DashboardView({
             style={{ fontSize: "1.8rem", lineHeight: 1 }}
           />
         </div>
-        <p className="text-[10px] text-slate-500">Cash available after cash expenses, savings deposits and card repayments. Unpaid credit-card purchases are shown separately as Card Due.</p>
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
+        <p className="text-xs leading-relaxed text-slate-400">Cash available after cash expenses, savings deposits and card repayments. Unpaid credit-card purchases are shown separately as Card Due.</p>
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800/60">
           <div>
-            <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Fixed Debts / Rent</span>
-            <div className="flex items-center gap-1 mt-0.5">
+            <span className="text-xs text-slate-400 flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Fixed Debts / Rent</span>
+            <div className="flex items-center gap-2 mt-2">
               <span className="text-sm font-bold text-white">₹</span>
               <input
                 type="number"
@@ -64,8 +64,8 @@ export default function DashboardView({
             </div>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Daily Living Pool</span>
-            <div className="flex items-center gap-1 mt-0.5">
+            <span className="text-xs text-slate-400 flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Daily Living Pool</span>
+            <div className="flex items-center gap-2 mt-2">
               <span className="text-sm font-bold text-white">₹</span>
               <input
                 type="number"
@@ -80,24 +80,24 @@ export default function DashboardView({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="p-3 rounded-2xl bg-[#10141f] border border-purple-500/20">
-          <div className="flex items-center gap-1.5 text-purple-300"><CreditCard size={14}/><span className="text-[10px] font-bold uppercase">Card Due</span></div>
-          <p className="text-lg font-extrabold text-white mt-1">₹{Number(creditCardOutstanding).toLocaleString('en-IN')}</p>
-          <p className="text-[9px] text-slate-500 mt-1">Unpaid card purchases</p>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#10141f] border border-purple-500/20 space-y-2">
+          <div className="flex items-center gap-1.5 text-purple-300"><CreditCard size={14}/><span className="text-xs font-bold uppercase tracking-wide">Card Due</span></div>
+          <p className="text-xl sm:text-2xl font-extrabold text-white mt-2 leading-tight">₹{Number(creditCardOutstanding).toLocaleString('en-IN')}</p>
+          <p className="text-[11px] leading-relaxed text-slate-400 mt-1">Unpaid card purchases</p>
         </div>
-        <div className="p-3 rounded-2xl bg-[#10141f] border border-teal-500/20">
-          <div className="flex items-center gap-1.5 text-teal-300"><PiggyBank size={14}/><span className="text-[10px] font-bold uppercase">Savings</span></div>
-          <p className="text-lg font-extrabold text-white mt-1">₹{Number(totalSavingsDeposited).toLocaleString('en-IN')}</p>
-          <p className="text-[9px] text-slate-500 mt-1">Target ₹{Number(monthlySavingsTarget).toLocaleString('en-IN')} / month</p>
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#10141f] border border-teal-500/20 space-y-2">
+          <div className="flex items-center gap-1.5 text-teal-300"><PiggyBank size={14}/><span className="text-xs font-bold uppercase tracking-wide">Savings</span></div>
+          <p className="text-xl sm:text-2xl font-extrabold text-white mt-2 leading-tight">₹{Number(totalSavingsDeposited).toLocaleString('en-IN')}</p>
+          <p className="text-[11px] leading-relaxed text-slate-400 mt-1">Target ₹{Number(monthlySavingsTarget).toLocaleString('en-IN')} / month</p>
         </div>
       </div>
       {Object.keys(ccSpendsByBank).length > 0 && (
-        <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-3">
+        <div className="p-5 rounded-3xl bg-[#10141f] border border-slate-800 space-y-5">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-xl bg-purple-500/15 text-purple-400"><CreditCard size={16} /></div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white">Credit Card Utilization</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Credit Card Utilization</h3>
             </div>
             <span className="text-[10px] font-bold text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">Total: ₹{totalCcSpentAllBanks.toLocaleString()}</span>
           </div>
@@ -113,11 +113,11 @@ export default function DashboardView({
         </div>
       )}
 
-      <div className="p-4 rounded-3xl bg-[#10141f] border border-slate-800 space-y-3">
+      <div className="p-5 rounded-3xl bg-[#10141f] border border-slate-800 space-y-5">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <PiggyBank size={18} className="text-teal-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Investments & Wealth</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Investments & Wealth</h3>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-full">₹{totalInvestments.toLocaleString()}/mo</span>
@@ -132,16 +132,16 @@ export default function DashboardView({
             </div>
           ) : (
             investments.map((inv) => (
-              <div key={inv.id} className="p-3 rounded-2xl bg-[#090c15] border border-slate-800/80 hover:border-slate-700 flex justify-between items-center gap-2 transition">
+              <div key={inv.id} className="p-4 rounded-2xl bg-[#090c15] border border-slate-800/80 hover:border-slate-700 flex justify-between items-center gap-3 transition">
                 <div onClick={() => setEditingInvestment(inv)} className="flex-1 min-w-0 cursor-pointer pr-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <TrendingUp size={14} className="text-emerald-400 shrink-0" />
-                    <h4 className="text-xs font-bold text-white flex items-center gap-1 min-w-0 max-w-full">
+                    <h4 className="text-sm font-bold text-white flex items-center gap-2 min-w-0 max-w-full">
                       <span className="truncate">{inv.name}</span>
                       <Edit3 size={11} className="text-slate-500 hover:text-emerald-400 shrink-0" />
                     </h4>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-0.5 truncate">{inv.desc}</p>
+                  <p className="text-xs text-slate-400 mt-1 truncate">{inv.desc}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -150,7 +150,7 @@ export default function DashboardView({
                     <input type="number" min="0" step="0.01" value={inv.target} onChange={(e) => {
                       const val = Math.max(0, parseFloat(e.target.value) || 0);
                       setInvestments(prev => prev.map(item => item.id === inv.id ? { ...item, target: val } : item));
-                    }} className="w-16 bg-[#121622] border border-slate-800 rounded-lg px-2 py-1 text-xs text-center font-bold text-emerald-400 focus:outline-none" />
+                    }} className="w-20 bg-[#121622] border border-slate-800 rounded-lg px-2.5 py-2 text-sm text-center font-bold text-emerald-400 focus:outline-none" />
                   </div>
                   <button onClick={() => handleRemoveInvestment(inv.id, inv.name)} className="p-1.5 text-slate-600 hover:text-rose-400 transition" title="Delete Investment"><Trash2 size={14} /></button>
                 </div>
@@ -160,9 +160,9 @@ export default function DashboardView({
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex justify-between items-center px-1">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Living Budget Limits</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">Living Budget Limits</h3>
           <span className="text-[10px] text-slate-500">Edit values directly</span>
         </div>
 
@@ -173,8 +173,8 @@ export default function DashboardView({
           return (
             <div key={key} className={`p-4 rounded-3xl bg-[#10141f] border ${cat.border} space-y-3 transition duration-200`}>
               <div className="flex justify-between items-center text-sm font-medium">
-                <span className="text-xs font-bold text-white">{cat.name}</span>
-                <span className="text-[11px] text-slate-400">Remaining: <b className={remaining < 0 ? 'text-rose-400 font-bold' : 'text-slate-200'}>₹{remaining}</b></span>
+                <span className="text-sm font-bold text-white">{cat.name}</span>
+                <span className="text-xs text-slate-400">Remaining: <b className={remaining < 0 ? 'text-rose-400 font-bold' : 'text-slate-200'}>₹{remaining}</b></span>
               </div>
 
               <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden">
@@ -183,18 +183,18 @@ export default function DashboardView({
 
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Allocated (₹)</label>
+                  <label className="text-xs text-slate-400 block mb-2">Allocated (₹)</label>
                   <input type="number" min="0" step="0.01" value={cat.allocated} onChange={(e) => {
                     const val = Math.max(0, parseFloat(e.target.value) || 0);
                     setCategories(prev => ({ ...prev, [key]: { ...prev[key], allocated: val } }));
-                  }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+                  }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold text-emerald-400 focus:outline-none focus:border-emerald-500" />
                 </div>
                 <div className="flex-1">
-                  <label className="text-[10px] text-slate-400 block mb-0.5">Spent Used (₹)</label>
+                  <label className="text-xs text-slate-400 block mb-2">Spent Used (₹)</label>
                   <input type="number" min="0" step="0.01" value={cat.spent} onChange={(e) => {
                     const val = Math.max(0, parseFloat(e.target.value) || 0);
                     updateCategorySpent(key, val);
-                  }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-rose-400 focus:outline-none focus:border-rose-500" />
+                  }} className="w-full bg-[#090c15] border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-400 focus:outline-none focus:border-rose-500" />
                 </div>
               </div>
             </div>
@@ -203,7 +203,7 @@ export default function DashboardView({
       </div>
 
       {filteredTransactions.length > 0 && (
-        <div className="space-y-2.5 pt-2">
+        <div className="space-y-4 pt-3">
           <div className="flex justify-between items-center px-1">
             <h3 className="text-xs font-bold text-slate-400">Payment Breakdown</h3>
             <div className="flex bg-[#090c15] p-0.5 rounded-xl border border-slate-800 text-[10px]">
@@ -221,13 +221,13 @@ export default function DashboardView({
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-white">{tx.desc}</p>
+                    <p className="text-sm font-bold text-white">{tx.desc}</p>
                     <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#161c2b] text-slate-400 font-medium">{tx.bank}</span>
                   </div>
-                  <p className="text-[10px] text-slate-500">{tx.date} • {tx.mode === 'CREDIT_CARD' ? 'Credit Card' : 'UPI'}</p>
+                  <p className="text-xs text-slate-400">{tx.date} • {tx.mode === 'CREDIT_CARD' ? 'Credit Card' : 'UPI'}</p>
                 </div>
               </div>
-              <span className={`text-xs font-bold ${tx.type === 'CREDIT' ? 'text-emerald-400' : 'text-slate-200'}`}>{tx.type === 'CREDIT' ? '+' : '-'} ₹{tx.amount}</span>
+              <span className={`text-sm font-bold ${tx.type === 'CREDIT' ? 'text-emerald-400' : 'text-slate-200'}`}>{tx.type === 'CREDIT' ? '+' : '-'} ₹{tx.amount}</span>
             </div>
           ))}
         </div>
