@@ -424,9 +424,9 @@ const ccSpendsByBank = transactions
     totalLivingSpent,
     remainingCashInPocket,
     categories,
-    dailyExpenses,
-    investments,
-    transactions,
+    dailyExpenses: dailyExpenses.slice(0, 50),
+    investments: investments.slice(0, 30),
+    transactions: transactions.slice(0, 50),
     counts: {
       categories: Object.keys(categories).length,
       dailyExpenses: dailyExpenses.length,
@@ -513,7 +513,6 @@ const ccSpendsByBank = transactions
       } else {
         const action = data.action;
         const amount = Number(action.amount);
-        const validAmount = Number.isFinite(amount) && amount >= 0;
         const validCategory = key => Object.prototype.hasOwnProperty.call(categories, key);
         let valid = true;
         let preview = '';
@@ -591,6 +590,30 @@ const ccSpendsByBank = transactions
     if (!pendingAction) return;
     const action = pendingAction.action;
     const amount = Number(action.amount);
+    const categoryExists = key => Object.prototype.hasOwnProperty.call(categories, key);
+    const investmentExists = id => investments.some(item => item.id === id);
+    const expenseExists = id => dailyExpenses.some(item => item.id === id);
+    let stillValid = true;
+    if (action.type === 'SET_BUDGET') stillValid = categoryExists(action.category) && Number.isFinite(amount) && amount >= 0;
+    if (action.type === 'SHIFT') stillValid = categoryExists(action.from) && categoryExists(action.to)
+      && action.from !== action.to && Number.isFinite(amount) && amount > 0
+      && amount <= Number(categories[action.from]?.allocated || 0);
+    if (action.type === 'LOG') stillValid = categoryExists(action.category) && Number.isFinite(amount) && amount > 0
+      && typeof action.description === 'string' && action.description.trim().length > 0;
+    if (['SET_FIXED_OBLIGATION', 'SET_STARTING_BALANCE'].includes(action.type)) stillValid = Number.isFinite(amount) && amount >= 0;
+    if (action.type === 'ADD_INVESTMENT') stillValid = typeof action.name === 'string' && action.name.trim().length > 0
+      && Number.isFinite(amount) && amount >= 0;
+    if (action.type === 'UPDATE_INVESTMENT') stillValid = investmentExists(action.id)
+      && (action.name === undefined || typeof action.name === 'string')
+      && (action.description === undefined || typeof action.description === 'string')
+      && (action.amount === undefined || (Number.isFinite(amount) && amount >= 0));
+    if (action.type === 'DELETE_INVESTMENT') stillValid = investmentExists(action.id);
+    if (action.type === 'DELETE_EXPENSE') stillValid = expenseExists(action.id);
+    if (!stillValid) {
+      setPendingAction(null);
+      setMessages(prev => [...prev, { sender: 'ai', text: 'Your app data changed after I prepared that proposal, so I cancelled it. Please ask me again to get an up-to-date proposal.' }]);
+      return;
+    }
     const today = new Date();
     const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
