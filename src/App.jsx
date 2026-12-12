@@ -399,7 +399,7 @@ const ccSpendsByBank = transactions
     transactions,
   });
 
-  const getApiUrl = (path) => `${apiBaseUrl.trim().replace(/\\/+$/, '')}${path}`;
+  const getApiUrl = (path) => `${apiBaseUrl.trim().replace(/\/+$/, '')}${path}`;
 
   // AI Spending Audit
   const generateAiSpendingAudit = async () => {
@@ -513,7 +513,7 @@ const ccSpendsByBank = transactions
   };
 
   const saveSettings = () => {
-    const trimmedBaseUrl = (apiBaseUrl || '').trim().replace(/\\/+$/, '');
+    const trimmedBaseUrl = (apiBaseUrl || '').trim().replace(/\/+$/, '');
     if (trimmedBaseUrl) {
       try {
         const parsedUrl = new URL(trimmedBaseUrl);
