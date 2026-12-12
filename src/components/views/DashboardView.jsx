@@ -14,7 +14,10 @@ export default function DashboardView({
   totalInvestments,
   totalFlexibleBudget,
   remainingCashInPocket,
-  FIXED_OBLIGATIONS,
+  fixedObligations,
+  setFixedObligations,
+  updateStartingBalanceFromPool,
+  updateStartingBalanceFromLiquid,
   totalCcSpentAllBanks,
   ccSpendsByBank,
   filteredTransactions,
@@ -26,15 +29,44 @@ export default function DashboardView({
           <span className="text-slate-400">Total Liquid Unspent</span>
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[10px]">+1.2%</div>
         </div>
-        <div className="flex items-baseline gap-1"><span className="text-3xl font-extrabold text-white tracking-tight">₹ {remainingCashInPocket.toLocaleString()}</span></div>
+        <div className="flex items-baseline gap-1">
+          <span className="text-3xl font-extrabold text-white tracking-tight">₹</span>
+          <input
+            type="number"
+            aria-label="Total Liquid Unspent"
+            value={remainingCashInPocket}
+            onChange={(e) => updateStartingBalanceFromLiquid(parseFloat(e.target.value) || 0)}
+            className="w-full min-w-0 bg-transparent text-3xl font-extrabold text-white tracking-tight focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+          />
+        </div>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
           <div>
             <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Fixed Debts / Rent</span>
-            <p className="text-sm font-bold text-white mt-0.5">₹ {FIXED_OBLIGATIONS.toLocaleString()}</p>
+            <div className="flex items-center gap-1 mt-0.5">
+              <span className="text-sm font-bold text-white">₹</span>
+              <input
+                type="number"
+                min="0"
+                aria-label="Fixed Debts / Rent"
+                value={fixedObligations}
+                onChange={(e) => setFixedObligations(Math.max(0, parseFloat(e.target.value) || 0))}
+                className="w-full min-w-0 bg-transparent text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-rose-500 rounded"
+              />
+            </div>
           </div>
           <div>
             <span className="text-[10px] text-slate-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Daily Living Pool</span>
-            <p className="text-sm font-bold text-white mt-0.5">₹ {totalFlexibleBudget.toLocaleString()}</p>
+            <div className="flex items-center gap-1 mt-0.5">
+              <span className="text-sm font-bold text-white">₹</span>
+              <input
+                type="number"
+                min="0"
+                aria-label="Daily Living Pool"
+                value={totalFlexibleBudget}
+                onChange={(e) => updateStartingBalanceFromPool(Math.max(0, parseFloat(e.target.value) || 0))}
+                className="w-full min-w-0 bg-transparent text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded"
+              />
+            </div>
           </div>
         </div>
       </div>

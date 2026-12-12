@@ -32,7 +32,10 @@ export default function App() {
     const saved = localStorage.getItem('app_starting_balance');
     return saved ? parseFloat(saved) : 0;
   });
-  const FIXED_OBLIGATIONS = 0;
+  const [fixedObligations, setFixedObligations] = useState(() => {
+    const saved = localStorage.getItem('app_fixed_obligations');
+    return saved ? parseFloat(saved) : 0;
+  });
 
   // 1 & 2. DYNAMIC INVESTMENTS (Add, Remove, Edit via Modal)
   const [investments, setInvestments] = useState(() => {
@@ -76,6 +79,7 @@ export default function App() {
   // Sync to Storage
   useEffect(() => { localStorage.setItem('user_profile', JSON.stringify(profile)); }, [profile]);
   useEffect(() => { localStorage.setItem('app_starting_balance', startingBalance.toString()); }, [startingBalance]);
+  useEffect(() => { localStorage.setItem('app_fixed_obligations', fixedObligations.toString()); }, [fixedObligations]);
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
@@ -84,9 +88,18 @@ export default function App() {
 
   // Derived Totals
   const totalInvestments = investments.reduce((acc, curr) => acc + (parseFloat(curr.target) || 0), 0);
-  const totalFlexibleBudget = Math.max(0, startingBalance - FIXED_OBLIGATIONS - totalInvestments);
+  const totalFlexibleBudget = Math.max(0, startingBalance - fixedObligations - totalInvestments);
   const totalLivingSpent = Object.values(categories).reduce((acc, c) => acc + (parseFloat(c.spent) || 0), 0);
   const remainingCashInPocket = totalFlexibleBudget - totalLivingSpent;
+
+  const updateStartingBalanceFromPool = (pool) => {
+    setStartingBalance(pool + fixedObligations + totalInvestments);
+  };
+
+  const updateStartingBalanceFromLiquid = (liquid) => {
+    updateStartingBalanceFromPool(Math.max(0, liquid + totalLivingSpent));
+  };
+
 const ccSpendsByBank = transactions
     .filter(t => t.mode === 'CREDIT_CARD' && t.type === 'DEBIT')
     .reduce((acc, t) => {
@@ -246,7 +259,7 @@ const ccSpendsByBank = transactions
         <p><strong>Account:</strong> ${profile.name} | <strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
         <div class="summary">
           <p><strong>Total Income:</strong> ₹${startingBalance}</p>
-          <p><strong>Fixed Obligations:</strong> ₹${FIXED_OBLIGATIONS}</p>
+          <p><strong>Fixed Obligations:</strong> ₹${fixedObligations}</p>
           <p><strong>Total Investments:</strong> ₹${totalInvestments}</p>
           <p><strong>Flexible Living Budget:</strong> ₹${totalFlexibleBudget}</p>
           <p><strong>Total Spent:</strong> ₹${totalLivingSpent}</p>
@@ -298,7 +311,7 @@ const ccSpendsByBank = transactions
     try {
       const prompt = `Perform a high-precision personal finance diagnosis on my budget:
 - Monthly Income: ₹${startingBalance}
-- Fixed Obligations: ₹${FIXED_OBLIGATIONS}
+- Fixed Obligations: ₹${fixedObligations}
 - Monthly Investments: ₹${totalInvestments} (${JSON.stringify(investments)})
 - Flexible Living Budget: ₹${totalFlexibleBudget}
 - Current Living Spends: ${JSON.stringify(categories)}
@@ -455,7 +468,10 @@ Respond ONLY in valid JSON:
               totalInvestments={totalInvestments}
               totalFlexibleBudget={totalFlexibleBudget}
               remainingCashInPocket={remainingCashInPocket}
-              FIXED_OBLIGATIONS={FIXED_OBLIGATIONS}
+              fixedObligations={fixedObligations}
+              setFixedObligations={setFixedObligations}
+              updateStartingBalanceFromPool={updateStartingBalanceFromPool}
+              updateStartingBalanceFromLiquid={updateStartingBalanceFromLiquid}
               totalCcSpentAllBanks={totalCcSpentAllBanks}
               ccSpendsByBank={ccSpendsByBank}
               filteredTransactions={filteredTransactions}
