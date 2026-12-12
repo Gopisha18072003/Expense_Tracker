@@ -27,11 +27,11 @@ export default function DashboardView({
 }) {
   return (
     <div data-screen="dashboard" className="space-y-6 pb-8 animate-in fade-in duration-200">
-      <div className="flex items-end justify-between px-1 -mb-2">
+      <div className="dashboard-overview-header flex flex-col items-start gap-3 px-1 pb-1 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">Overview</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Your money, clearly.</h1><p className="mt-1 text-xs text-slate-500">A quick view of your monthly finances</p></div>
-        <span className="mb-1 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-500">INR · Monthly</span>
+        <span className="dashboard-period-pill rounded-full bg-[#e8f5ee] border border-[#d4e9da] px-3 py-1.5 text-[10px] font-bold text-[#397456]">INR · Monthly</span>
       </div>
-      <div className="p-5 sm:p-6 rounded-3xl bg-[#10141f] border border-slate-800/80 space-y-5 relative overflow-hidden">
+      <div className="dashboard-balance-card p-5 sm:p-6 rounded-3xl bg-[#e8f5ee] border border-[#d4e9da] space-y-5 relative overflow-hidden">
         <div className="flex justify-between items-center text-sm">
           <span className="text-slate-300">Total Liquid Unspent</span>
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[10px]">+1.2%</div>
