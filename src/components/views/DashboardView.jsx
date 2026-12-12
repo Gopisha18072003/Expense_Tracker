@@ -26,14 +26,15 @@ export default function DashboardView({
   filteredTransactions,
 }) {
   return (
-    <div data-screen="dashboard" className="dashboard-overview-shell space-y-6 pb-8 animate-in fade-in duration-200">
+    <div data-screen="dashboard" className="space-y-6 pb-8 animate-in fade-in duration-200">
       <div className="dashboard-overview-header flex flex-col items-start gap-3 px-1 pb-1 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="dashboard-overview-title text-2xl font-extrabold tracking-tight">Overview</h1><p className="mt-5 text-sm">Your financial position at a glance</p></div>
+        <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700">Overview</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Your money, clearly.</h1><p className="mt-1 text-xs text-slate-500">A quick view of your monthly finances</p></div>
         <span className="dashboard-period-pill rounded-full bg-[#e8f5ee] border border-[#d4e9da] px-3 py-1.5 text-[10px] font-bold text-[#397456]">INR · Monthly</span>
       </div>
       <div className="dashboard-balance-card p-5 sm:p-6 rounded-3xl bg-[#e8f5ee] border border-[#d4e9da] space-y-5 relative overflow-hidden">
         <div className="flex justify-between items-center text-sm">
-          <span className="text-slate-300 uppercase">Total Liquid Unspent</span>
+          <span className="text-slate-300">Total Liquid Unspent</span>
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[10px]">+1.2%</div>
         </div>
         <div className="flex items-baseline gap-1">
           <span className="shrink-0 text-white font-extrabold tracking-tight" style={{ fontSize: "1.8rem", lineHeight: 1 }}>₹</span>
@@ -46,7 +47,7 @@ export default function DashboardView({
             style={{ fontSize: "1.8rem", lineHeight: 1 }}
           />
         </div>
-        <p className="text-xs leading-relaxed text-slate-400">Available cash after expenses and savings</p>
+        <p className="text-xs leading-relaxed text-slate-400">Cash available after cash expenses, savings deposits and card repayments. Unpaid credit-card purchases are shown separately as Card Due.</p>
         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800/60">
           <div>
             <span className="text-xs text-slate-400 flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Fixed Debts / Rent</span>
@@ -80,12 +81,12 @@ export default function DashboardView({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="dashboard-overview-stat dashboard-card-due p-4 sm:p-5 space-y-2">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#10141f] border border-purple-500/20 space-y-2">
           <div className="flex items-center gap-1.5 text-purple-300"><CreditCard size={14}/><span className="text-xs font-bold uppercase tracking-wide">Card Due</span></div>
           <p className="text-xl sm:text-2xl font-extrabold text-white mt-2 leading-tight">₹{Number(creditCardOutstanding).toLocaleString('en-IN')}</p>
           <p className="text-[11px] leading-relaxed text-slate-400 mt-1">Unpaid card purchases</p>
         </div>
-        <div className="dashboard-overview-stat dashboard-savings-stat p-4 sm:p-5 space-y-2">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#10141f] border border-teal-500/20 space-y-2">
           <div className="flex items-center gap-1.5 text-teal-300"><PiggyBank size={14}/><span className="text-xs font-bold uppercase tracking-wide">Savings</span></div>
           <p className="text-xl sm:text-2xl font-extrabold text-white mt-2 leading-tight">₹{Number(totalSavingsDeposited).toLocaleString('en-IN')}</p>
           <p className="text-[11px] leading-relaxed text-slate-400 mt-1">Target ₹{Number(monthlySavingsTarget).toLocaleString('en-IN')} / month</p>
