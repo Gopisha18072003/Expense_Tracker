@@ -91,20 +91,20 @@ main [class*="text-purple-300"],
 main [class*="text-purple-200"] { color: #7555a5 !important; }
 
 /* The dashboard's main balance card stays a strong, high-contrast focal point. */
-main > div > div:first-child[class*="space-y-6"] > div:first-child {
+main > div[class*="space-y-6"] > div:first-child {
   background: linear-gradient(145deg, #123e30 0%, #176448 58%, #1d7957 100%) !important;
   border: 1px solid rgba(255,255,255,.12) !important;
   box-shadow: 0 16px 34px rgba(16, 91, 62, .2) !important;
 }
-main > div > div:first-child[class*="space-y-6"] > div:first-child [class*="text-white"],
-main > div > div:first-child[class*="space-y-6"] > div:first-child [class*="text-slate-300"],
-main > div > div:first-child[class*="space-y-6"] > div:first-child [class*="text-slate-400"] {
+main > div[class*="space-y-6"] > div:first-child [class*="text-white"],
+main > div[class*="space-y-6"] > div:first-child [class*="text-slate-300"],
+main > div[class*="space-y-6"] > div:first-child [class*="text-slate-400"] {
   color: #e8f5ee !important;
 }
-main > div > div:first-child[class*="space-y-6"] > div:first-child input {
+main > div[class*="space-y-6"] > div:first-child input {
   color: #fff !important;
 }
-main > div > div:first-child[class*="space-y-6"] > div:first-child [class*="border-slate-800"] {
+main > div[class*="space-y-6"] > div:first-child [class*="border-slate-800"] {
   border-color: rgba(255,255,255,.18) !important;
 }
 
