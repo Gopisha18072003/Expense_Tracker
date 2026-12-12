@@ -5,15 +5,12 @@ import DashboardView from './components/views/DashboardView';
 import AnalyticsView from './components/views/AnalyticsView';
 import ProfileView from './components/views/ProfileView';
 import ChatView from './components/views/ChatView';
-import SmsView from './components/views/SmsView';
 import SettingsView from './components/views/SettingsView';
 import InvestmentModal from './components/modals/InvestmentModal';
-import ReviewModal from './components/modals/ReviewModal';
-import { DEFAULT_CATEGORIES, DEFAULT_INVESTMENTS, DEFAULT_MESSAGES, DEFAULT_SMS_INPUT } from './data/defaultState';
 
 export default function App() {
   // Navigation & History State
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'analytics' | 'chat' | 'sms' | 'settings' | 'profile'
+  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | analytics | chat | settings | profile
   const [navHistory, setNavHistory] = useState(['dashboard']);
   const [exitToast, setExitToast] = useState(false);
   const lastBackPressRef = useRef(0);
@@ -63,13 +60,6 @@ export default function App() {
     };
   });
 
-  // Bank SMS Queue
-  const [smsQueue, setSmsQueue] = useState(() => {
-    const saved = localStorage.getItem('app_sms_queue');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [activeNotification, setActiveNotification] = useState(null);
-  const [activeReviewItem, setActiveReviewItem] = useState(null);
 
   // AI & Chat State
   const [messages, setMessages] = useState([
@@ -89,7 +79,8 @@ export default function App() {
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { localStorage.setItem('app_sms_queue', JSON.stringify(smsQueue)); }, [smsQueue]);
+  // Clear queue data saved by older versions; this app no longer reads or captures SMS.
+  useEffect(() => { localStorage.removeItem('app_sms_queue'); }, []);
 
   // Derived Totals
   const totalInvestments = investments.reduce((acc, curr) => acc + (parseFloat(curr.target) || 0), 0);
@@ -117,10 +108,6 @@ const ccSpendsByBank = transactions
   const handleBackAction = () => {
     if (editingInvestment) {
       setEditingInvestment(null);
-      return;
-    }
-    if (activeReviewItem) {
-      setActiveReviewItem(null);
       return;
     }
     if (activeTab !== 'dashboard') {
@@ -167,20 +154,7 @@ const ccSpendsByBank = transactions
     };
     setupBack();
     return () => { if (capListenerHandle?.remove) capListenerHandle.remove(); };
-  }, [activeTab, activeReviewItem, editingInvestment, navHistory]);
-
-  useEffect(() => {
-    const handleNativeBankSms = (event) => {
-      const { body, sender } = event.detail || {};
-      if (body) {
-        console.log('Native bank SMS captured from:', sender, body);
-        receiveIncomingSms(body);
-      }
-    };
-
-    window.addEventListener('nativeBankSms', handleNativeBankSms);
-    return () => window.removeEventListener('nativeBankSms', handleNativeBankSms);
-  }, []);
+  }, [activeTab, editingInvestment, navHistory]);
 
   // Photo Upload Handler
   const handlePhotoUpload = (e) => {
@@ -231,102 +205,6 @@ const ccSpendsByBank = transactions
       setInvestments(prev => prev.map(inv => inv.id === editingInvestment.id ? editingInvestment : inv));
     }
     setEditingInvestment(null);
-  };
-
-  // -------------------------------------------------------------
-  // BANK SMS PARSER WITH CC vs UPI & BANK DETECTION
-  // -------------------------------------------------------------
-  const parseSmsString = (rawText) => {
-    const amtMatch = rawText.match(/(?:Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/i);
-    const amount = amtMatch ? parseFloat(amtMatch[1].replace(/,/g, '')) : 0;
-    const lower = rawText.toLowerCase();
-
-    // Mode detection
-    const isCC = lower.includes('credit card') || lower.includes('card ending') || lower.includes('cc') || lower.includes('limit');
-    const mode = isCC ? 'CREDIT_CARD' : 'UPI';
-
-    // Bank detection
-    let bank = 'Bank A/c';
-    if (lower.includes('hdfc')) bank = isCC ? 'HDFC CC' : 'HDFC Bank';
-    else if (lower.includes('sbi')) bank = isCC ? 'SBI Card' : 'SBI';
-    else if (lower.includes('icici')) bank = isCC ? 'ICICI CC' : 'ICICI Bank';
-    else if (lower.includes('axis')) bank = isCC ? 'Axis CC' : 'Axis Bank';
-    else if (lower.includes('kotak')) bank = 'Kotak Bank';
-
-    const isCredit = lower.includes('credited') || lower.includes('received') || lower.includes('deposited');
-    let creditSubtype = null;
-    let detectedCategory = 'discretionary';
-    let merchant = 'Direct Merchant';
-
-    if (isCredit) {
-      if (lower.includes('salary') || lower.includes('payroll')) {
-        creditSubtype = 'SALARY';
-        merchant = 'Monthly Salary';
-      } else {
-        creditSubtype = 'NORMAL';
-        merchant = 'Direct Credit';
-      }
-    } else {
-      if (lower.includes('swiggy') || lower.includes('zomato')) { detectedCategory = 'dining'; merchant = 'Food & Dining'; }
-      else if (lower.includes('blinkit') || lower.includes('zepto') || lower.includes('instamart')) { detectedCategory = 'groceries'; merchant = 'Quick Groceries'; }
-      else if (lower.includes('uber') || lower.includes('ola') || lower.includes('fuel')) { detectedCategory = 'commute'; merchant = 'Travel & Fuel'; }
-      else if (lower.includes('bill') || lower.includes('jio') || lower.includes('airtel')) { detectedCategory = 'utilities'; merchant = 'Utility Bill'; }
-    }
-
-    return {
-      id: Date.now() + Math.random().toString(36).substr(2, 4),
-      raw: rawText,
-      amount,
-      type: isCredit ? 'CREDIT' : 'DEBIT',
-      mode,
-      bank,
-      creditSubtype,
-      category: isCredit ? 'income' : detectedCategory,
-      merchant,
-      date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
-    };
-  };
-
-  const receiveIncomingSms = (rawText) => {
-    const parsed = parseSmsString(rawText);
-    setSmsQueue(prev => [parsed, ...prev]);
-    setActiveNotification(parsed);
-    setTimeout(() => setActiveNotification(null), 5000);
-  };
-
-  const confirmQueueItem = (item, chosenCategory) => {
-    if (item.type === 'CREDIT') {
-      setStartingBalance(prev => prev + item.amount);
-      setTransactions(prev => [{
-        id: Date.now(),
-        desc: item.merchant,
-        amount: item.amount,
-        type: 'CREDIT',
-        mode: item.mode,
-        bank: item.bank,
-        category: 'income',
-        date: item.date
-      }, ...prev]);
-    } else {
-      const finalCat = chosenCategory || item.category;
-      setCategories(prev => ({
-        ...prev,
-        [finalCat]: { ...prev[finalCat], spent: (prev[finalCat].spent || 0) + item.amount }
-      }));
-      setTransactions(prev => [{
-        id: Date.now(),
-        desc: item.merchant,
-        amount: item.amount,
-        type: 'DEBIT',
-        mode: item.mode,
-        bank: item.bank,
-        category: finalCat,
-        date: item.date
-      }, ...prev]);
-    }
-
-    setSmsQueue(prev => prev.filter(q => q.id !== item.id));
-    setActiveReviewItem(null);
   };
 
   // Export handlers
@@ -559,26 +437,7 @@ Respond ONLY in valid JSON:
           </div>
         )}
 
-        {activeNotification && (
-          <div className="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 animate-in slide-in-from-top duration-300">
-            <div className="bg-[#121622]/95 backdrop-blur-xl border border-emerald-500/40 p-3.5 rounded-2xl flex items-center justify-between shadow-2xl">
-              <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold ${activeNotification.type === 'CREDIT' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                  {activeNotification.type === 'CREDIT' ? '+' : '-'}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-white">
-                    {activeNotification.type === 'CREDIT' ? 'Credit Received' : 'Debit Detected'}: <span className="font-bold text-white">₹{activeNotification.amount}</span>
-                  </p>
-                  <p className="text-[10px] text-slate-400">{activeNotification.bank} ({activeNotification.mode}) • Queued</p>
-                </div>
-              </div>
-              <button onClick={() => { setActiveReviewItem(activeNotification); setActiveNotification(null); }} className="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-bold text-xs">Review</button>
-            </div>
-          </div>
-        )}
-
-        <TopHeader activeTab={activeTab} profile={profile} navigateToTab={navigateToTab} handleBackAction={handleBackAction} smsQueue={smsQueue} />
+        <TopHeader activeTab={activeTab} profile={profile} navigateToTab={navigateToTab} handleBackAction={handleBackAction} />
 
         <main className="flex-1 overflow-y-auto px-4 py-2 space-y-4 pb-32">
           {activeTab === 'dashboard' && (
@@ -621,9 +480,6 @@ Respond ONLY in valid JSON:
             <ChatView messages={messages} chatInput={chatInput} setChatInput={setChatInput} isThinking={isThinking} handleSendChat={handleSendChat} />
           )}
 
-          {activeTab === 'sms' && (
-            <SmsView smsQueue={smsQueue} setSmsQueue={setSmsQueue} setActiveReviewItem={setActiveReviewItem} />
-          )}
 
           {activeTab === 'settings' && (
             <SettingsView tempKey={tempKey} setTempKey={setTempKey} aiModel={aiModel} setAiModel={setAiModel} saveSettings={saveSettings} />
@@ -631,8 +487,7 @@ Respond ONLY in valid JSON:
         </main>
 
         <InvestmentModal editingInvestment={editingInvestment} setEditingInvestment={setEditingInvestment} handleSaveInvestmentEdit={handleSaveInvestmentEdit} />
-        <ReviewModal activeReviewItem={activeReviewItem} categories={categories} setActiveReviewItem={setActiveReviewItem} confirmQueueItem={confirmQueueItem} />
-        <BottomNav activeTab={activeTab} navigateToTab={navigateToTab} smsQueue={smsQueue} />
+        <BottomNav activeTab={activeTab} navigateToTab={navigateToTab} />
       </div>
     </div>
   );

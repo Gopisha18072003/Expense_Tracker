@@ -1,6 +1,6 @@
-import { ArrowLeft, BellRing, Settings, User } from 'lucide-react';
+import { ArrowLeft, Settings, User } from 'lucide-react';
 
-export default function TopHeader({ activeTab, profile, navigateToTab, handleBackAction, smsQueue }) {
+export default function TopHeader({ activeTab, profile, navigateToTab, handleBackAction }) {
   return (
     <header className="px-5 pt-6 pb-3 flex items-center justify-between relative z-10">
       <div className="flex items-center gap-3">
@@ -30,12 +30,6 @@ export default function TopHeader({ activeTab, profile, navigateToTab, handleBac
       </div>
 
       <div className="flex items-center gap-2">
-        <button onClick={() => navigateToTab('sms')} className="relative p-2.5 rounded-full bg-[#131722] text-slate-300 hover:text-white">
-          <BellRing size={17} />
-          {smsQueue.length > 0 && (
-            <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-[#090c15]" />
-          )}
-        </button>
         <button onClick={() => navigateToTab('settings')} className="p-2.5 rounded-full bg-[#131722] text-slate-300 hover:text-white">
           <Settings size={17} />
         </button>
