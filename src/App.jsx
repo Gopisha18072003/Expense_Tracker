@@ -100,6 +100,8 @@ export default function App() {
   ]);
   const [chatInput, setChatInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const [backendStatus, setBackendStatus] = useState('');
+  const [isCheckingBackend, setIsCheckingBackend] = useState(false);
   const [aiAuditReport, setAiAuditReport] = useState(() => {
     const saved = localStorage.getItem('ai_audit_cache');
     return saved ? JSON.parse(saved) : null;
@@ -401,6 +403,23 @@ const ccSpendsByBank = transactions
 
   const getApiUrl = (path) => `${apiBaseUrl.trim().replace(/\/+$/, '')}${path}`;
 
+  const testBackendConnection = async () => {
+    setIsCheckingBackend(true);
+    setBackendStatus('');
+    try {
+      const response = await fetch(getApiUrl('/api/health'));
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Backend health check failed.');
+      setBackendStatus(data.aiConfigured
+        ? 'Connected. Gemini API key is configured on the server.'
+        : 'Backend is online, but GEMINI_API_KEY is not configured on the server.');
+    } catch (error) {
+      setBackendStatus(`Connection failed: ${error.message}`);
+    } finally {
+      setIsCheckingBackend(false);
+    }
+  };
+
   // AI Spending Audit
   const generateAiSpendingAudit = async () => {
     setIsGeneratingAudit(true);
@@ -609,7 +628,7 @@ const ccSpendsByBank = transactions
 
 
           {activeTab === 'settings' && (
-            <SettingsView apiBaseUrl={apiBaseUrl} setApiBaseUrl={setApiBaseUrl} aiModel={aiModel} setAiModel={setAiModel} saveSettings={saveSettings} />
+            <SettingsView apiBaseUrl={apiBaseUrl} setApiBaseUrl={setApiBaseUrl} aiModel={aiModel} setAiModel={setAiModel} saveSettings={saveSettings} testBackendConnection={testBackendConnection} backendStatus={backendStatus} isCheckingBackend={isCheckingBackend} />
           )}
         </main>
 
