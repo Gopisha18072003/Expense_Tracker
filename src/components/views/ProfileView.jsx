@@ -1,15 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, CalendarDays, TrendingDown, PiggyBank, CreditCard, Wallet } from 'lucide-react';
 
 const money = value => `₹${(Number(value) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function ProfileView({
   profile, setProfile, fileInputRef,
-  dailyExpenses = [], monthlyManualSpending = {}, savingsDeposits = [], creditCardPayments = [],
+  dailyExpenses = [], monthlyManualSpending = {}, savingsDeposits = [], creditCardPayments = [], currentMonth: currentMonthProp,
 }) {
   const today = new Date();
-  const currentMonth = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+  const currentMonth = currentMonthProp || new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const previousCurrentMonth = useRef(currentMonth);
+  useEffect(() => {
+    if (selectedMonth === previousCurrentMonth.current) setSelectedMonth(currentMonth);
+    previousCurrentMonth.current = currentMonth;
+  }, [currentMonth, selectedMonth]);
 
   const summary = useMemo(() => {
     const expenses = dailyExpenses.filter(item => String(item.date || '').startsWith(selectedMonth));
