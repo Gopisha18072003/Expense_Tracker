@@ -9,10 +9,12 @@ import ProfileView from './components/views/ProfileView';
 import ChatView from './components/views/ChatView';
 import SettingsView from './components/views/SettingsView';
 import InvestmentModal from './components/modals/InvestmentModal';
-import { calculateFinancialSummary, recalculateCategorySpending } from './utils/financeCalculations';
+import { calculateFinancialSummary } from './utils/financeCalculations';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const SUPPORTED_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+const getLocalMonthKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
 export default function App() {
   // Navigation & History State
@@ -68,7 +70,16 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Living Expense Categories
+  const [currentMonthKey, setCurrentMonthKey] = useState(() => getLocalMonthKey());
+  useEffect(() => {
+    const refreshMonth = () => setCurrentMonthKey(previous => { const next = getLocalMonthKey(); return previous === next ? previous : next; });
+    const intervalId = window.setInterval(refreshMonth, 60_000);
+    window.addEventListener('focus', refreshMonth);
+    document.addEventListener('visibilitychange', refreshMonth);
+    return () => { window.clearInterval(intervalId); window.removeEventListener('focus', refreshMonth); document.removeEventListener('visibilitychange', refreshMonth); };
+  }, []);
+
+  // Category allocations persist as monthly budgets; spending is scoped to the current month.
   const [categories, setCategories] = useState(() => {
     const defaults = {
       groceries: { name: 'Groceries & Essentials', allocated: 0, spent: 0, manualSpent: 0, color: '#10b981', border: 'border-emerald-500/30' },
@@ -81,30 +92,29 @@ export default function App() {
     if (!saved) return defaults;
 
     const savedCategories = JSON.parse(saved);
+    const monthKey = getLocalMonthKey();
     const expenseTotals = dailyExpenses.reduce((totals, expense) => {
-      if (expense && expense.category && Number.isFinite(Number(expense.amount)) && Number(expense.amount) > 0) {
-        totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
-      }
+      if (String(expense?.date || '').slice(0, 7) === monthKey && expense.category && Number.isFinite(Number(expense.amount)) && Number(expense.amount) > 0) totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
       return totals;
     }, {});
+    let savedMonthlyLedger = {};
+    try { savedMonthlyLedger = JSON.parse(localStorage.getItem('app_monthly_manual_spending') || '{}') || {}; } catch { savedMonthlyLedger = {}; }
 
     return Object.fromEntries(Object.entries({ ...defaults, ...savedCategories }).map(([key, category]) => {
       const trackedExpenses = expenseTotals[key] || 0;
       const legacySpent = Number(category.spent) || 0;
-      const manualSpent = Number.isFinite(Number(category.manualSpent))
-        ? Math.max(0, Number(category.manualSpent))
-        : Math.max(0, legacySpent - trackedExpenses);
+      const hasMonthLedger = Object.prototype.hasOwnProperty.call(savedMonthlyLedger[monthKey] || {}, key);
+      const manualSpent = hasMonthLedger ? Math.max(0, Number(savedMonthlyLedger[monthKey][key]) || 0) : (Number.isFinite(Number(category.manualSpent)) ? Math.max(0, Number(category.manualSpent)) : Math.max(0, legacySpent - trackedExpenses));
       return [key, { ...category, manualSpent, spent: manualSpent + trackedExpenses }];
     }));
   });
 
 
-  // Monthly manual spending ledger. Legacy un-dated totals are migrated into the current month once.
+  // Monthly manual spending ledger. Each month retains its own manual adjustments.
   const [monthlyManualSpending, setMonthlyManualSpending] = useState(() => {
     const saved = localStorage.getItem('app_monthly_manual_spending');
     if (saved) { try { return JSON.parse(saved) || {}; } catch { return {}; } }
-    const now = new Date();
-    const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+    const monthKey = getLocalMonthKey();
     return { [monthKey]: Object.fromEntries(Object.entries(categories).map(([key, category]) => [key, Math.max(0, Number(category.manualSpent) || 0)])) };
   });
   // AI & Chat State
@@ -133,6 +143,23 @@ export default function App() {
   useEffect(() => { localStorage.setItem('app_credit_card_payments', JSON.stringify(creditCardPayments)); }, [creditCardPayments]);
   useEffect(() => { localStorage.setItem('app_investments_list', JSON.stringify(investments)); }, [investments]);
   useEffect(() => { localStorage.setItem('app_categories', JSON.stringify(categories)); }, [categories]);
+  useEffect(() => {
+    const trackedByCategory = dailyExpenses.reduce((totals, expense) => {
+      if (String(expense?.date || '').slice(0, 7) === currentMonthKey && categories[expense.category]) totals[expense.category] = (totals[expense.category] || 0) + Math.max(0, Number(expense.amount) || 0);
+      return totals;
+    }, {});
+    const manualForMonth = monthlyManualSpending[currentMonthKey] || {};
+    setCategories(previous => {
+      let changed = false;
+      const next = Object.fromEntries(Object.entries(previous).map(([key, category]) => {
+        const manualSpent = Math.max(0, Number(manualForMonth[key]) || 0);
+        const spent = manualSpent + (trackedByCategory[key] || 0);
+        if (Number(category.manualSpent || 0) !== manualSpent || Number(category.spent || 0) !== spent) changed = true;
+        return [key, { ...category, manualSpent, spent }];
+      }));
+      return changed ? next : previous;
+    });
+  }, [currentMonthKey, dailyExpenses, monthlyManualSpending]);
   useEffect(() => { localStorage.setItem('app_monthly_manual_spending', JSON.stringify(monthlyManualSpending)); }, [monthlyManualSpending]);
   useEffect(() => { localStorage.setItem('app_transactions', JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem('app_daily_expenses', JSON.stringify(dailyExpenses)); }, [dailyExpenses]);
@@ -158,18 +185,6 @@ export default function App() {
 
     const normalizedExpense = { ...expense, amount, paymentMethod: expense.paymentMethod === 'CREDIT_CARD' ? 'CREDIT_CARD' : 'CASH', cardName: expense.paymentMethod === 'CREDIT_CARD' ? String(expense.cardName || 'Other card').trim().slice(0, 50) : '' };
     setDailyExpenses(prev => [normalizedExpense, ...prev]);
-    setCategories(prev => {
-      const category = prev[expense.category];
-      if (!category) return prev;
-      return {
-        ...prev,
-        [expense.category]: {
-          ...category,
-          manualSpent: Number(category.manualSpent) || 0,
-          spent: (Number(category.spent) || 0) + amount,
-        },
-      };
-    });
   };
 
   const handleAddCreditCardPayment = (payment) => {
@@ -198,37 +213,24 @@ export default function App() {
     };
     const nextExpenses = dailyExpenses.map(item => item.id === expense.id ? normalizedExpense : item);
     setDailyExpenses(nextExpenses);
-    setCategories(prev => recalculateCategorySpending(prev, nextExpenses, [existing.category, normalizedExpense.category]));
   };
 
   const handleDeleteDailyExpense = (expense) => {
     if (!expense?.id || !dailyExpenses.some(item => item.id === expense.id)) return;
     const remainingExpenses = dailyExpenses.filter(item => item.id !== expense.id);
     setDailyExpenses(remainingExpenses);
-    setCategories(prev => recalculateCategorySpending(prev, remainingExpenses, [expense.category]));
   };
 
   const updateCategorySpent = (categoryKey, requestedAmount) => {
     const trackedExpenses = dailyExpenses
-      .filter(expense => expense.category === categoryKey)
+      .filter(expense => expense.category === categoryKey && String(expense.date || '').slice(0, 7) === currentMonthKey)
       .reduce((total, expense) => total + (Number(expense.amount) || 0), 0);
     const totalSpent = Math.max(trackedExpenses, Number(requestedAmount) || 0);
 
     const currentCategory = categories[categoryKey];
     if (!currentCategory) return;
     const nextManualSpent = totalSpent - trackedExpenses;
-    const manualDelta = nextManualSpent - (Number(currentCategory.manualSpent) || 0);
-    const now = new Date();
-    const monthKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
-    if (manualDelta !== 0) {
-      setMonthlyManualSpending(current => ({
-        ...current,
-        [monthKey]: {
-          ...(current[monthKey] || {}),
-          [categoryKey]: Math.max(0, (Number(current[monthKey]?.[categoryKey]) || 0) + manualDelta),
-        },
-      }));
-    }
+    setMonthlyManualSpending(current => ({ ...current, [currentMonthKey]: { ...(current[currentMonthKey] || {}), [categoryKey]: nextManualSpent } }));
     setCategories(prev => ({
       ...prev,
       [categoryKey]: { ...prev[categoryKey], manualSpent: nextManualSpent, spent: totalSpent },
@@ -459,7 +461,7 @@ const ccSpendsByBank = transactions
     app: {
       name: 'Expense Tracker',
       purpose: 'Personal monthly budget, daily expense, transaction and investment tracker',
-      currentDate: new Date().toISOString().slice(0, 10),
+      currentDate: (() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; })(),
       currency: 'INR',
       profile: { name: profile.name },
       capabilities: [
