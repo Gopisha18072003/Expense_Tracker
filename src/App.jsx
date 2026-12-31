@@ -889,7 +889,7 @@ const ccSpendsByBank = transactions
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView profile={profile} setProfile={setProfile} fileInputRef={fileInputRef} exportToExcelCsv={exportToExcelCsv} printMonthlyReport={printMonthlyReport} dailyExpenses={dailyExpenses} monthlyManualSpending={monthlyManualSpending} savingsDeposits={savingsDeposits} creditCardPayments={creditCardPayments} />
+            <ProfileView profile={profile} setProfile={setProfile} fileInputRef={fileInputRef} exportToExcelCsv={exportToExcelCsv} printMonthlyReport={printMonthlyReport} dailyExpenses={dailyExpenses} monthlyManualSpending={monthlyManualSpending} savingsDeposits={savingsDeposits} creditCardPayments={creditCardPayments} currentMonth={currentMonthKey} />
           )}
 
           {activeTab === 'chat' && (
