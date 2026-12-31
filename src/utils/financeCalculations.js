@@ -14,7 +14,7 @@ export function calculateFinancialSummary({
   const currentMonthSavings = savingsDeposits.filter(item => monthOf(item.date) === currentMonth).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const totalFlexibleBudget = Math.max(0, Number(startingBalance) - Number(fixedObligations) - totalInvestments - Number(monthlySavingsTarget));
   const totalLivingSpent = Object.values(categories).reduce((sum, item) => sum + (Number(item.spent) || 0), 0);
-  const totalCcPurchases = dailyExpenses.filter(item => item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + toAmount(item.amount), 0);
+  const totalCcPurchases = dailyExpenses.filter(item => monthOf(item.date) === currentMonth && item.paymentMethod === 'CREDIT_CARD').reduce((sum, item) => sum + toAmount(item.amount), 0);
   const currentMonthCcPayments = creditCardPayments.filter(item => monthOf(item.date) === currentMonth).reduce((sum, item) => sum + toAmount(item.amount), 0);
 
   const cardDisplayNames = {};
