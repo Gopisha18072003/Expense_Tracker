@@ -72,11 +72,43 @@ export default function App() {
 
   const [currentMonthKey, setCurrentMonthKey] = useState(() => getLocalMonthKey());
   useEffect(() => {
-    const refreshMonth = () => setCurrentMonthKey(previous => { const next = getLocalMonthKey(); return previous === next ? previous : next; });
+    let cancelled = false;
+    let resumeListener = null;
+
+    // Re-check the local calendar month while open, when the page becomes visible,
+    // and when the native Android app resumes after being backgrounded.
+    const refreshMonth = () => {
+      const nextMonth = getLocalMonthKey();
+      setCurrentMonthKey(previousMonth => previousMonth === nextMonth ? previousMonth : nextMonth);
+    };
+
     const intervalId = window.setInterval(refreshMonth, 60_000);
     window.addEventListener('focus', refreshMonth);
     document.addEventListener('visibilitychange', refreshMonth);
-    return () => { window.clearInterval(intervalId); window.removeEventListener('focus', refreshMonth); document.removeEventListener('visibilitychange', refreshMonth); };
+
+    const registerNativeResumeListener = async () => {
+      try {
+        const { App: CapApp } = await import('@capacitor/app');
+        const listener = await CapApp.addListener('resume', refreshMonth);
+        if (cancelled) {
+          await listener.remove();
+        } else {
+          resumeListener = listener;
+        }
+      } catch {
+        // Browser builds do not expose the native Capacitor App plugin.
+      }
+    };
+
+    registerNativeResumeListener();
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshMonth);
+      document.removeEventListener('visibilitychange', refreshMonth);
+      resumeListener?.remove();
+    };
   }, []);
 
   // Category allocations persist as monthly budgets; spending is scoped to the current month.
